@@ -324,7 +324,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-ac
   <button id="outfitBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M8 3 L3 7 L6 11 L8 9.5 V21 H16 V9.5 L18 11 L21 7 L16 3 Q12 6 8 3 Z"/></svg>服裝</button>
   <button id="soloBtn">單人玩（不用連線）</button>
   <div class="small" id="menuMsg"></div>
-  <div id="versionTag">網頁版 v2.4</div>
+  <div id="versionTag">網頁版 v2.5</div>
 </div>
 
 
@@ -1012,14 +1012,14 @@ window.onNet=function(str){
   else if(m.t==="roster"){if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;if(m.mazeLevel)mazeLevel=m.mazeLevel;if(m.infectMode!==undefined)infectMode=!!m.infectMode;for(const q of m.players){const p=players.get(q.id)||{};Object.assign(p,{name:q.name,x:q.x,y:q.y,a:q.a,tx:q.x,ty:q.y,ta:q.a,outfit:q.outfit||p.outfit,escaped:!!q.escaped,done:!!q.done});players.set(q.id,p);}refreshAiGone();refreshLobby();}
   else if(m.t==="leave"){const p=players.get(m.id);players.delete(m.id);if(p&&mode==="playing")toast(p.name+" 離開了");refreshLobby();checkAllEscaped();}
   else if(m.t==="start"){if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;if(m.mazeLevel)mazeLevel=m.mazeLevel;if(m.infectMode!==undefined)infectMode=!!m.infectMode;if(!started){started=true;beginGame();}}
-  else if(m.t==="pos"){const p=players.get(m.id);if(p){p.tx=m.x;p.ty=m.y;p.ta=m.a;if(m.e)p.escaped=true;if(m.d)p.done=true;p.prot=!!m.pr;}
+  else if(m.t==="pos"){const p=players.get(m.id);if(p){p.tx=m.x;p.ty=m.y;p.ta=m.a;if(m.tp){p.x=m.x;p.y=m.y;}if(m.e)p.escaped=true;if(m.d)p.done=true;p.prot=!!m.pr;}
     else players.set(m.id,{name:"玩家"+m.id,x:m.x,y:m.y,a:m.a,tx:m.x,ty:m.y,ta:m.a,escaped:!!m.e,done:!!m.d,prot:!!m.pr});refreshAiGone();}
   else if(m.t==="ent"){if(!isHost&&!refreshAiGone()){entity.tx=m.x;entity.ty=m.y;}}
   else if(m.t==="pickup"){const it=items[m.item];if(it)it.taken=true;}
   else if(m.t==="gunPickup"){const g=guns[m.gun];if(g)g.taken=true;}
-  else if(m.t==="shot"){if(m.id===myId&&myEscaped){const f=farthestFrom(m.x,m.y);me.x=f.x;me.y=f.y;hunterCd=elapsed+4;toast("你被槍打中了！傳送到離玩家最遠的地方");buzz(90,0.5);}}
+  else if(m.t==="shot"){if(m.id===myId&&myEscaped){const f=farthestFrom(m.x,m.y);me.x=f.x;me.y=f.y;hunterCd=elapsed+4;send({t:"pos",id:myId,x:+me.x.toFixed(2),y:+me.y.toFixed(2),a:+me.a.toFixed(2),e:1,d:0,pr:0,tp:1});toast("你被槍打中了！傳送到離玩家最遠的地方");buzz(90,0.5);}}
   else if(m.t==="shootEnt"){if(!refreshAiGone()){if(isHost)teleportEntityFar(m.x,m.y);toast("實體被槍打中，傳送到最遠處了");}}
-  else if(m.t==="catch"){if(m.id===myId)onCaught(m.byName);}
+  else if(m.t==="catch"){if(m.id===myId)onCaught(m.byName);else if(myEscaped&&m.by===myId&&m.credit){statCatch++;hunterCd=elapsed+4;toast("你抓到 "+(m.victimName||"玩家")+" 了！他回出生點繼續逃");buzz(120,0.35);}}
   else if(m.t==="escaped"){const firstHunter=!aiGone&&!myEscaped&&![...players.values()].some(p=>p.escaped);const p=players.get(m.id);if(p){if(m.done)p.done=true;else p.escaped=true;}refreshAiGone();
       if(m.id!==myId)toast((m.name||"有人")+(m.done?" 逃出去了！":" 逃出去了，變成"+(gameMode==="ghost"?"鬼":"實體")+"回來抓人了！")+(firstHunter&&!m.done?"原本的實體消失了！":""));
       checkAllEscaped();}
@@ -1140,11 +1140,12 @@ function endGameAll(time){
   try{if(ws)ws.close();}catch(e){}
 }
 function onCaught(byName){
-  if(myEscaped||mode!=="playing")return;
+  if(myEscaped||myDone||mode!=="playing")return;
   statCaught++;
   sanity=100;toast((byName||"實體")+" 抓到你了！回出生點，理智補滿，繼續逃"); // back at spawn: sanity refills fully
   me.x=SPAWN.x;me.y=SPAWN.y;me.a=0.25;buzz(180,0.4);
   protectUntil=elapsed+6; // spawn protection so hunters cannot chain-catch
+  send({t:"pos",id:myId,x:+me.x.toFixed(2),y:+me.y.toFixed(2),a:+me.a.toFixed(2),e:0,d:0,pr:1,tp:1}); // snap on every screen, no sliding through walls
   if(sanity<=0){sanity=100;toast("理智崩潰…你在入口醒來，理智補滿");}
 }
 
@@ -1300,14 +1301,15 @@ function shoot(){
   if(mode!=="playing"||myEscaped||ammo<=0)return;
   ammo--;updateShootBtn();buzz(150,0.10);buzz(58,0.28); // gunshot crack + thump
   const cands=refreshAiGone()?[]:[{kind:"ai",x:entity.x,y:entity.y}]; // original entity is gone once a player-hunter exists
-  for(const[id,p]of players)if(id!==myId&&p.escaped)cands.push({kind:"hunter",id:id,x:p.x,y:p.y,name:p.name});
+  for(const[id,p]of players)if(id!==myId&&p.escaped)cands.push({kind:"hunter",id:id,x:(p.tx!==undefined?p.tx:p.x),y:(p.ty!==undefined?p.ty:p.y),name:p.name}); // latest synced pos, not lagging smoothed sprite
   let best=null,bestScore=1e9;
   for(const c of cands){
-    const dist=Math.hypot(c.x-me.x,c.y-me.y);if(dist>20)continue;
+    const dist=Math.hypot(c.x-me.x,c.y-me.y);if(dist>24)continue;
     let da=Math.atan2(c.y-me.y,c.x-me.x)-me.a;
     da=Math.atan2(Math.sin(da),Math.cos(da));
-    if(Math.abs(da)>Math.max(0.10,Math.atan2(0.6,dist)))continue; // must aim at it (slight aim assist)
-    if(!lineOfSight(me.x,me.y,c.x,c.y))continue; // walls block bullets
+    if(Math.abs(da)>Math.max(0.24,Math.atan2(1.0,dist)))continue; // generous aim assist: crosshair near the big entity body counts
+    const pxn=dist>0?-(c.y-me.y)/dist:0,pyn=dist>0?(c.x-me.x)/dist:0; // body width: visible shoulder counts even if centre is behind a pillar edge
+    if(!lineOfSight(me.x,me.y,c.x,c.y)&&!lineOfSight(me.x,me.y,c.x+pxn*0.45,c.y+pyn*0.45)&&!lineOfSight(me.x,me.y,c.x-pxn*0.45,c.y-pyn*0.45))continue; // walls still block bullets
     const score=Math.abs(da)*10+dist*0.01;
     if(score<bestScore){bestScore=score;best=c;}}
   if(!best){toast(ammo>0?"沒打中，剩 "+ammo+" 發":"沒打中，子彈用完了，槍消失了");return;}
@@ -1412,13 +1414,21 @@ function update(dt){
     p.x+=(p.tx-p.x)*Math.min(1,dt*10);p.y+=(p.ty-p.y)*Math.min(1,dt*10);p.a=p.ta;
     const mv=Math.hypot(p.x-ox,p.y-oy);
     if(mv<1){p.walkPhase=(p.walkPhase||0)+mv*2.05;p.walkSpeed=((p.walkSpeed||0)+(dt>0?mv/dt:0))/2;}}
-  if(myEscaped&&elapsed>=hunterCd){ // player-entity catches runners
+  if(myEscaped&&elapsed>=hunterCd){ // player-entity catches runners: touching must trigger
     for(const[id,p]of players){if(id===myId||p.escaped||p.done||p.prot)continue;
-      if(Math.hypot(p.x-exitPos.x,p.y-exitPos.y)<2.4||Math.hypot(p.x-SPAWN.x,p.y-SPAWN.y)<2.2)continue; // safe pocket: cannot catch at exit door/spawn, but ghost can walk through freely (no air wall)
-      if(Math.hypot(p.x-me.x,p.y-me.y)<0.75){
+      const vx=(p.tx!==undefined?p.tx:p.x),vy=(p.ty!==undefined?p.ty:p.y); // latest synced pos (smoothed sprite lags ~0.5 units at sprint)
+      if(Math.hypot(vx-exitPos.x,vy-exitPos.y)<1.2||Math.hypot(vx-SPAWN.x,vy-SPAWN.y)<1.0)continue; // only the doorstep/spawn tile itself is safe, no wide no-catch zone
+      if(Math.min(Math.hypot(vx-me.x,vy-me.y),Math.hypot(p.x-me.x,p.y-me.y))<1.15){
         send({t:"catch",id:id,by:myId,byName:myName+"（實體）"});
         statCatch++;toast("你抓到 "+(p.name||"玩家")+" 了！他回出生點繼續逃");
         hunterCd=elapsed+4;buzz(120,0.35);break;}}}
+  if(!myEscaped&&!myDone&&elapsed>=protectUntil){ // victim-side touch detection: if a ghost touches you on YOUR screen you go back to spawn, even if the ghost phone/server missed it
+    for(const[id,p]of players){if(id===myId||!p.escaped)continue;
+      const hx=(p.tx!==undefined?p.tx:p.x),hy=(p.ty!==undefined?p.ty:p.y);
+      if(Math.hypot(me.x-exitPos.x,me.y-exitPos.y)<1.2||Math.hypot(me.x-SPAWN.x,me.y-SPAWN.y)<1.0)continue;
+      if(Math.min(Math.hypot(hx-me.x,hy-me.y),Math.hypot(p.x-me.x,p.y-me.y))<1.05){
+        send({t:"catch",id:myId,by:id,byName:(p.name||"鬼")+"（實體）",victimName:myName,credit:1});
+        onCaught((p.name||"鬼")+"（實體）");break;}}}
   if(isHost&&!refreshAiGone()){ // original AI entity stops moving/catching once the first player becomes an entity
     entity.repath-=dt;
     let target=entity._target||{x:me.x,y:me.y,id:myId}; // must live outside repath block: wp movement below reads it every frame
@@ -1436,7 +1446,7 @@ function update(dt){
       if(d<0.08)entity.pi++;else{const dTgt=Math.hypot(target.x-entity.x,target.y-entity.y);
         const eSpeed=3.7+(dTgt<9?(9-dTgt)/9*0.8:0);
         entity.x+=dx/d*eSpeed*dt;entity.y+=dy/d*eSpeed*dt;}}
-    const checkCatch=(x,y,id)=>{if(Math.hypot(x-entity.x,y-entity.y)<0.7){
+    const checkCatch=(x,y,id)=>{if(Math.hypot(x-entity.x,y-entity.y)<1.0){
       if(id===myId)onCaught("實體");else send({t:"catch",id:id,byName:"實體"});
       entity.x=exitPos.x;entity.y=SPAWN.y;if(solid(entity.x,entity.y)){entity.x=exitPos.x;entity.y=exitPos.y;}
       entity.path=[];entity.repath=0;}};

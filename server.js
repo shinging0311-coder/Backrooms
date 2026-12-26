@@ -158,7 +158,7 @@ function handleMessage(conn, m) {
       me.x = +m.x || 0; me.y = +m.y || 0; me.a = +m.a || 0;
       if (m.e) me.escaped = true;
       if (m.d) me.done = true;
-      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a, e: me.escaped ? 1 : 0, d: me.done ? 1 : 0, pr: m.pr ? 1 : 0 }, conn.id);
+      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a, e: me.escaped ? 1 : 0, d: me.done ? 1 : 0, pr: m.pr ? 1 : 0, tp: m.tp ? 1 : 0 }, conn.id); // tp: teleport snap (caught / shot), do not slide
       break;
     case "modeSel":
       if (conn.id === room.hostId && !room.started) {
@@ -200,8 +200,8 @@ function handleMessage(conn, m) {
       }
       break;
     case "shot":
-      // runner shot an escaped player turned entity: target teleports farthest from shooter
-      if (!me.escaped && room.players.has(m.id))
+      // runner shot a ghost/entity player: target teleports farthest from shooter
+      if (!me.escaped && room.players.has(m.id) && (room.players.get(m.id).escaped || m.id === room.ghostId))
         broadcast(room, { t: "shot", id: m.id, x: +m.x || 0, y: +m.y || 0,
           byName: String(m.byName || "玩家").slice(0, 24) }, conn.id);
       break;
@@ -212,9 +212,12 @@ function handleMessage(conn, m) {
           byName: String(m.byName || "玩家").slice(0, 24) }, conn.id);
       break;
     case "catch":
-      // host (AI entity) or an escaped player turned entity may catch runners
-      if (conn.id === room.hostId || me.escaped)
-        broadcast(room, { t: "catch", id: m.id, by: conn.id, byName: String(m.byName || "實體").slice(0, 24) }, conn.id);
+      // host (AI entity), the ghost, an escaped hunter, or the victim's own touch detection may report a catch.
+      // Victim self-report (id === sender, credit) is relayed so the ghost still gets the catch count.
+      if (conn.id === room.hostId || me.escaped || conn.id === room.ghostId || m.id === conn.id)
+        broadcast(room, { t: "catch", id: m.id, by: Number.isInteger(m.by) ? m.by : conn.id,
+          byName: String(m.byName || "實體").slice(0, 24),
+          victimName: String(m.victimName || "").slice(0, 24), credit: m.credit ? 1 : 0 }, conn.id);
       break;
     case "escaped": {
       // infection: ghost mode + infectMode + >2 players -> escapee becomes a ghost; otherwise done (not a hunter)
