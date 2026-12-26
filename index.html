@@ -532,6 +532,22 @@ button,input{font-family:inherit}
 .decoBtn{padding:min(7px,1.3dvh) 3px min(5px,1dvh)}
 .decoBtn .ico{width:clamp(17px,min(3.4vw,5dvh),26px);height:clamp(17px,min(3.4vw,5dvh),26px)}
 @media (max-height:430px){.outfitWrap{padding:11dvh 1.2vw 12dvh}#outfitPreview{height:54dvh}}
+
+/* v5.0 outfit fit: side panels at edges like entity tab, preview head/feet never clipped */
+#outfitPanel{padding:calc(var(--appH)*.02) 1.2vw calc(var(--appH)*.02)}
+.outfitWrap{display:grid;grid-template-columns:minmax(0,23%) minmax(0,1fr) minmax(0,23%);
+ width:100%;height:100%;min-height:0;padding:0;gap:1.2vw;align-items:stretch;justify-content:space-between}
+.outfitCol{width:100%;height:100%;min-width:0;min-height:0;justify-self:stretch}
+#outfitStage{width:100%;height:100%;min-width:0;min-height:0;overflow:hidden;justify-content:center}
+#outfitPreview{height:min(calc(var(--appH)*.52),calc(100% - 58px));max-height:calc(100% - 58px);
+ width:auto;max-width:100%;object-fit:contain;flex:0 1 auto}
+#outfitPlatform{flex:none}
+#outfitTag{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media (max-aspect-ratio:1/1){
+ .outfitWrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,42%) minmax(0,1fr)}
+ #outfitStage{order:-1;grid-column:1/-1}
+ #outfitPreview{height:min(calc(var(--appH)*.30),calc(100% - 52px));max-height:calc(100% - 52px)}
+ .outfitCol{height:100%}}
 </style></head><body>
 <canvas id="game" width="480" height="270"></canvas>
 <div id="vig"></div>
@@ -565,7 +581,7 @@ button,input{font-family:inherit}
   <div class="small" id="menuMsg"></div>
   </div><div id="menuScrollHint">滑動選擇 ↓</div></div>
   <button id="howBtn" type="button"><span class="howQ">?</span><span class="menuTxt"><span class="menuMain">How to play</span><span class="menuSub" id="howSub">操作與生存指南</span></span><span class="menuChev">›</span></button>
-  <div id="versionTag">網頁版 v4.9</div>
+  <div id="versionTag">網頁版 v5.0</div>
 </div>
 
 
@@ -1323,7 +1339,7 @@ function playerVariant(outfit){
   }catch(e){}
   return playerVariantCache[key]=c;
 }
-function drawRealisticCharacter(g,W,H,outfit,angle,phase){
+function drawRealisticCharacter(g,W,H,outfit,angle,phase,preview){
   if(!playerImgReady||!playerImg.naturalWidth)return false;
   const deco=(outfit&&outfit.deco)||{},cos=Math.cos(angle),sin=Math.sin(angle);
   const front=Math.max(0,cos),back=Math.max(0,-cos),side=Math.abs(sin);
@@ -1331,8 +1347,8 @@ function drawRealisticCharacter(g,W,H,outfit,angle,phase){
   const bob=phase?-Math.abs(Math.sin(phase))*H*0.012:0;
   const sway=phase?Math.sin(phase)*W*0.018:0;
   const img=playerVariant(outfit);
-  const maxH=H*0.985,maxW=W*1.02,sc=Math.min(maxH/img.height,maxW/(img.width*turn));
-  const w=img.width*sc*turn,h=img.height*sc,cx=W/2+sway,bot=H*0.992+bob;
+  const maxH=H*(preview?0.90:0.985),maxW=W*1.02,sc=Math.min(maxH/img.height,maxW/(img.width*turn));
+  const w=img.width*sc*turn,h=img.height*sc,cx=W/2+sway,bot=H*(preview?0.965:0.992)+bob;
   g.clearRect(0,0,W,H);
   // floor contact shadow grounds the 3D figure
   g.save();g.fillStyle="rgba(0,0,0,.42)";g.beginPath();g.ellipse(cx,H*0.982,w*0.40,H*0.020,0,0,7);g.fill();g.restore();
@@ -1378,8 +1394,8 @@ function drawRealisticCharacter(g,W,H,outfit,angle,phase){
   }
   return true;
 }
-function drawCharacter(g,W,H,outfit,angle,phase){
-  if(drawRealisticCharacter(g,W,H,outfit,angle,phase||0))return;
+function drawCharacter(g,W,H,outfit,angle,phase,preview){
+  if(drawRealisticCharacter(g,W,H,outfit,angle,phase||0,preview))return;
   drawVectorCharacter(g,W,H,outfit,angle);
 }
 function outfitTexFor(outfit){
@@ -1400,11 +1416,11 @@ function drawOutfitPreview(){
     if(im&&im.complete&&im.naturalWidth){const ph=outfitWalkPh,bob=-Math.abs(Math.sin(ph))*14,sway=Math.sin(ph)*7;
       const cos=Math.cos(outfitAngle),sin=Math.sin(outfitAngle),front=Math.max(0,cos),back=Math.max(0,-cos),side=Math.abs(sin);
       const turn=0.58+0.42*Math.abs(cos); // pseudo-3D turntable: monster narrows toward profile when dragged
-      const sc=(cvp.height*0.94)/im.naturalHeight; // uniform preview height for all five monsters
+      const sc=(cvp.height*0.86)/im.naturalHeight; // uniform preview height, head/feet margin for all five monsters
       const w=im.naturalWidth*sc*turn*(1+0.018*Math.sin(ph*2)),h=im.naturalHeight*sc*(1-0.014*Math.sin(ph*2));
       g.save();g.fillStyle="rgba(0,0,0,.45)";g.beginPath();g.ellipse(cvp.width/2+sway,cvp.height-10,w*0.38,10,0,0,7);g.fill();g.restore();
       const tmp=document.createElement("canvas");tmp.width=cvp.width;tmp.height=cvp.height;const tg=tmp.getContext("2d");
-      tg.save();tg.translate(cvp.width/2+sway,cvp.height-8+bob);tg.transform((sin<0?-1:1),0,sin*0.055+Math.sin(ph)*0.035,1,0,0);
+      tg.save();tg.translate(cvp.width/2+sway,cvp.height*0.965+bob);tg.transform((sin<0?-1:1),0,sin*0.055+Math.sin(ph)*0.035,1,0,0);
       tg.shadowColor="rgba(0,0,0,.78)";tg.shadowBlur=14;tg.shadowOffsetX=10;tg.shadowOffsetY=6;
       tg.drawImage(im,-w/2,-h,w,h);tg.restore();
       tg.globalCompositeOperation="source-atop";
@@ -1417,7 +1433,7 @@ function drawOutfitPreview(){
       tag2.textContent=t("ghostSkinTag",{name:GHOST_SKINS[myOutfit.ghost].name,view:view});}
     return;}
   if(cvp.width!==228)cvp.width=228;
-  drawCharacter(cvp.getContext("2d"),cvp.width,cvp.height,myOutfit,outfitAngle,outfitWalkPh);
+  drawCharacter(cvp.getContext("2d"),cvp.width,cvp.height,myOutfit,outfitAngle,outfitWalkPh,true);
   const tag=$("outfitTag");
   if(tag){const deg=((outfitAngle*180/Math.PI)%360+360)%360;
     const view=t(deg<45||deg>315?"front":deg<135?"side":deg<225?"back":"side");
