@@ -45,7 +45,7 @@ button:disabled{opacity:.45}
 #skillBtn{position:absolute;right:4vw;bottom:calc(6dvh + min(84px,20dvh) + 10px);width:min(92px,22dvh);height:min(92px,22dvh);border-radius:50%;background:rgba(70,10,8,.92);border:2px solid #ff5a3a;color:#ffe0d6;font-size:14px;pointer-events:auto;touch-action:none;min-width:0;padding:0;z-index:22;display:none;line-height:1.3;box-shadow:0 0 16px rgba(255,60,30,.35)}
 #skillBtn.cd{opacity:.55;box-shadow:none}
 #skillBtn.on{background:rgba(150,28,16,.96);border-color:#ffd0a0}
-#crosshair{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);color:#fff;font-size:24px;font-weight:700;text-shadow:1px 1px 0 #000,0 0 7px #f00;pointer-events:none;z-index:21;display:none}
+#crosshair{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);color:#fff;font-size:28px;font-weight:700;text-shadow:1px 1px 0 #000,0 0 7px #f00,0 0 14px #f00;pointer-events:none;z-index:21;display:none}
 #minimap.route{width:min(190px,48dvh);height:min(190px,48dvh)}
 #endStats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 6px}
 #endStats .stat{background:rgba(10,8,2,.72);border:2px solid #8a7a2a;border-radius:12px;padding:10px 16px;min-width:104px;text-align:center}
@@ -56,22 +56,19 @@ button:disabled{opacity:.45}
 /* ---- horror main menu (concept: dark maze, black liquid, dripping title, flickering lights) ---- */
 #menu{align-items:flex-start;text-align:left;padding:14px 5vw;background:#0a0903;overflow:hidden}
 #menuBg{position:absolute;inset:0;background:url("sprites/menu-bg.jpg") center right/cover no-repeat;
-  animation:lampFlicker 4.7s linear infinite}
+  animation:lampFlicker 11s linear infinite}
 #menuShade{position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(90deg,rgba(5,4,1,.94) 0%,rgba(5,4,1,.82) 38%,rgba(5,4,1,.25) 68%,rgba(5,4,1,.45) 100%),
              linear-gradient(0deg,rgba(0,0,0,.75),transparent 35%,transparent 75%,rgba(0,0,0,.6))}
 #menu>*:not(#menuBg):not(#menuShade){position:relative;z-index:2}
 @keyframes lampFlicker{
-  0%,100%{filter:brightness(1)}7%{filter:brightness(.96)}8%{filter:brightness(.55)}
-  9%{filter:brightness(1.04)}10%{filter:brightness(.7)}11%,38%{filter:brightness(1)}
-  39%{filter:brightness(.62)}40%{filter:brightness(1.06)}41%{filter:brightness(.8)}
-  42%,71%{filter:brightness(.98)}72%{filter:brightness(.45)}73%{filter:brightness(.9)}
-  74%{filter:brightness(.58)}75%,92%{filter:brightness(1)}93%{filter:brightness(.75)}94%{filter:brightness(1)}}
+  0%,100%{filter:brightness(1)}46%{filter:brightness(1)}47%{filter:brightness(.6)}
+  48%{filter:brightness(1.03)}49%,100%{filter:brightness(1)}}
 #menu h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(34px,7.5vw,58px);letter-spacing:3px;
   color:#0c0b07;line-height:1.02;
   text-shadow:0 0 2px #e8d44d,0 0 14px rgba(232,212,77,.55),0 0 34px rgba(168,143,0,.8),3px 5px 0 #000,0 10px 3px rgba(0,0,0,.85);
-  animation:titleFlicker 4.7s linear infinite}
-@keyframes titleFlicker{0%,100%{opacity:1}8%{opacity:.72}9%{opacity:1}39%{opacity:.8}40%{opacity:1}72%{opacity:.6}73%{opacity:.95}74%{opacity:.7}75%{opacity:1}}
+  animation:titleFlicker 11s linear infinite}
+@keyframes titleFlicker{0%,100%{opacity:1}47%{opacity:.75}48%{opacity:1}}
 #menu .level{color:#e8dca0;letter-spacing:6px;font-size:15px;margin-top:2px;text-shadow:2px 2px 0 #000}
 #menu .alone{color:#cbbd7a;font-style:italic;font-size:14px;margin:3px 0 10px;text-shadow:2px 2px 0 #000}
 #menu input,#menu button{text-align:left;background:rgba(8,7,3,.82);border:1px solid #6d5f22;
@@ -584,7 +581,7 @@ button,input{font-family:inherit}
   <div class="small" id="menuMsg"></div>
   </div><div id="menuScrollHint">滑動選擇 ↓</div></div>
   <button id="howBtn" type="button"><span class="howQ">?</span><span class="menuTxt"><span class="menuMain">How to play</span><span class="menuSub" id="howSub">操作與生存指南</span></span><span class="menuChev">›</span></button>
-  <div id="versionTag">網頁版 v5.1</div>
+  <div id="versionTag">網頁版 v5.5</div>
 </div>
 
 
@@ -982,19 +979,20 @@ const segDist=(u,v,x1,y1,x2,y2)=>{const dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy||1e-6;
 function makeWallTex(kind){return makeTex(128,128,(u,v,x,y)=>{
   let c=wallBase(u,v,x>>1,y>>1);let ink=0;
   if(kind===1){ // handprint with dripping fingers
-    const palm=((u-0.5)/0.16)**2+((v-0.58)/0.20)**2;
+    const palm=((u-0.5)/0.20)**2+((v-0.58)/0.24)**2;
     if(palm<1)ink=1;
     const fingers=[[0.34,0.30],[0.43,0.20],[0.52,0.17],[0.61,0.22],[0.70,0.36]];
-    for(const[fx,fy]of fingers)if(segDist(u,v,fx,fy,0.5,0.52)<0.035)ink=1;
+    for(const[fx,fy]of fingers)if(segDist(u,v,fx,fy,0.5,0.52)<0.045)ink=1;
+    for(let i=0;i<4;i++)if(segDist(u,v,0.18+i*0.05,0.12,0.30+i*0.05,0.42)<0.008)ink=1; // claw scratches
     if(segDist(u,v,0.5,0.72,0.5,0.95)<0.012)ink=1;
     if(segDist(u,v,0.42,0.70,0.42,0.86)<0.009)ink=1;
   }else if(kind===2){ // face: hollow eyes + wide mouth, liquid running down
-    const eyeL=((u-0.38)/0.075)**2+((v-0.38)/0.11)**2;
-    const eyeR=((u-0.62)/0.075)**2+((v-0.38)/0.11)**2;
+    const eyeL=((u-0.37)/0.095)**2+((v-0.36)/0.14)**2;
+    const eyeR=((u-0.63)/0.095)**2+((v-0.36)/0.14)**2;
     if(eyeL<1||eyeR<1)ink=1;
     if(segDist(u,v,0.38,0.47,0.38,0.78)<0.014)ink=1;
     if(segDist(u,v,0.62,0.47,0.62,0.72)<0.014)ink=1;
-    const mouth=((u-0.5)/0.20)**2+((v-0.66)/0.07)**2;
+    const mouth=((u-0.5)/0.26)**2+((v-0.68)/0.10)**2;
     if(mouth<1&&v>0.62)ink=1;
     if(segDist(u,v,0.5,0.72,0.5,0.97)<0.011)ink=1;
   }else if(kind===3){ // drips from the ceiling
@@ -1017,14 +1015,14 @@ function makeWallTex(kind){return makeTex(128,128,(u,v,x,y)=>{
     const palm=((u-0.5)/0.14)**2+((v-0.45)/0.17)**2;
     if(palm<1)return[12,11,14];
     return[c[0]*f,c[1]*f,c[2]*f];}
-  if(ink){const n=0.75+noise(x,y,17)*0.6;return[10*n,9*n,12*n];}
+  if(ink){const n=0.55+noise(x,y,17)*0.7;return[16*n,6*n,7*n];} // eerier dark red-black ink
   return c;});}
 const wallTexes=[makeWallTex(0),makeWallTex(1),makeWallTex(2),makeWallTex(3),makeWallTex(4),makeWallTex(5)];
 function wallTexFor(mapX,mapY,side){
   const h=((mapX*73856093)^(mapY*19349663)^(side*83492791)^((mazeSeed|0)*2971215073))>>>0;
   const r=h%100;
   if(grid[mapY]&&grid[mapY][mapX]===2)return wallTexes[5];
-  return wallTexes[r<9?1:r<16?2:r<27?3:r<33?4:0];}
+  return wallTexes[r<13?1:r<23?2:r<36?3:r<45?4:0];}
 const floorTex=makeTex(64,64,(u,v,x,y)=>{let r=150,g=128,b=66;const n=0.82+noise(x,y,3)*0.3;
   if((x%32===0)||(y%32===0)){r*=0.75;g*=0.75;b*=0.75;}return[r*n,g*n,b*n];});
 const ceilTex=makeTex(64,64,(u,v,x,y)=>{
@@ -1046,12 +1044,21 @@ const entityTex=makeTex(64,160,(u,v,x,y)=>{const cx=Math.abs(u-0.5);
 const bottleTex=makeTex(32,64,(u,v)=>{const cx=Math.abs(u-0.5);
   if(v<0.12&&cx<0.12)return[240,240,235];
   if(cx<0.30&&v>=0.12){if(v>0.4&&v<0.68)return[250,248,240];return[214,196,150];}return[0,0,0,0];});
-const gunTex=makeTex(64,64,(u,v)=>{ // pistol lying on the floor
-  if(Math.hypot(u-0.48,v-0.60)<0.065)return[0,0,0,0]; // trigger-guard hole
-  if(v>0.36&&v<0.52&&u>0.10&&u<0.90)return u>0.80?[26,26,30]:[58,60,68]; // slide + barrel
-  if(v>0.28&&v<0.36&&u>0.82&&u<0.90)return[18,18,22]; // front sight
-  if(v>=0.52&&v<0.63&&u>0.18&&u<0.74)return[40,40,46]; // frame
-  if(u>0.20&&v>=0.63&&v<0.94&&u<0.42-(v-0.63)*0.28)return[96,60,34]; // grip
+const gunTex=makeTex(128,128,(u,v)=>{ // floating detailed pistol, same design as hand-held: slide, barrel, sights, trigger guard, grip
+  if(Math.hypot((u-0.50)*1.25,v-0.60)<0.075)return[0,0,0,0]; // trigger-guard hole
+  if(v>0.24&&v<0.34&&u>0.84&&u<0.90)return[86,86,100]; // front sight
+  if(v>0.27&&v<0.34&&((u>0.12&&u<0.17)||(u>0.22&&u<0.27)))return[86,86,100]; // rear sight
+  if(v>0.34&&v<0.50&&u>0.08&&u<0.94){ // slide + barrel + muzzle
+    if(u>0.88)return[12,12,16];
+    if(v<0.39)return[61,61,72]; // slide highlight
+    if(u<0.34&&((u*90|0)%7<2))return[28,28,34]; // slide serrations
+    return[35,35,43];}
+  if(v>=0.50&&v<0.62&&u>0.16&&u<0.78){ // frame + trigger
+    if(Math.abs(u-0.50+(v-0.50)*0.35)<0.018)return[119,119,132];
+    return[44,44,52];}
+  if(u>0.18&&v>=0.62&&v<0.96&&u<0.44-(v-0.62)*0.30){ // textured grip
+    if(((u+v)*70|0)%9<2)return[58,58,66];
+    return[21,21,26];}
   return[0,0,0,0];});
 const exitTex=makeTex(64,128,(u,v)=>{ // glowing exit door: green EXIT band + bright doorway, unlike the yellow wallpaper
   if(v<0.14){const letter=u>0.18&&u<0.82&&((u*16|0)%2===0)&&v>0.04&&v<0.11;return letter?[240,255,240]:[18,165,72];}
@@ -1483,7 +1490,7 @@ function refreshOutfitUI(){
     $("ghostSkinRow").innerHTML=GHOST_SKINS.map((sk,i)=>
       '<button class="ghostSkinBtn'+(myOutfit.ghost===i?" on":"")+'" data-g="'+i+'"><img src="'+sk.file+'" alt=""><span class="ghostSkinTxt"><b>'+sk.name+'</b><small>'+t(sk.skill)+' · '+t("cooldownSec",{n:sk.cd})+'</small></span></button>').join("");
     document.querySelectorAll("#ghostSkinRow .ghostSkinBtn").forEach(b=>b.onclick=()=>{
-      myOutfit.ghost=+b.dataset.g;saveOutfit();refreshOutfitUI();});
+      myOutfit.ghost=+b.dataset.g;saveOutfit();refreshOutfitUI();initAudio();monsterCall(myOutfit.ghost,0.32,0);});
     {const sk=GHOST_SKINS[myOutfit.ghost];$("ghostSkinInfo").innerHTML='<b>'+sk.name+'</b><span class="ghostStory">'+t(sk.story)+'</span><span>'+t("skillInfo",{skill:t(sk.skill),desc:t(sk.desc),cd:sk.cd})+'</span>';}
   }
   drawOutfitPreview();
@@ -1499,7 +1506,7 @@ let mode="menu";
 let isHost=false,myId=0,myName=t("player"),seed=0,started=false;
 let me={x:SPAWN.x,y:SPAWN.y,a:0.6};
 let players=new Map();
-let entity={x:exitPos.x,y:SPAWN.y,path:[],pi:0,repath:0,tx:exitPos.x,ty:SPAWN.y};
+let entity={x:exitPos.x,y:exitPos.y,path:[],pi:0,repath:0,tx:exitPos.x,ty:exitPos.y};
 let entAnim={phase:0,speed:0,px:null,py:null}; // walk-cycle phase/speed for entity animation
 let sanity=100,stamina=100,startTime=0,elapsed=0,flicker=1,flickT=0,exitHintMin=-1;
 let statCaught=0,statCatch=0,statAlmond=0,statGhostHit=0;
@@ -1543,10 +1550,10 @@ window.onNet=function(str){
   else if(m.t==="start"){clearInterval(matchTimer);if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;if(m.mazeLevel)mazeLevel=m.mazeLevel;if(m.infectMode!==undefined)infectMode=!!m.infectMode;if(!started){started=true;beginGame();}}
   else if(m.t==="pos"){const p=players.get(m.id);if(p){p.tx=m.x;p.ty=m.y;p.ta=m.a;if(m.tp){p.x=m.x;p.y=m.y;}if(m.e)p.escaped=true;if(m.d)p.done=true;p.prot=!!m.pr;if(m.lt!==undefined)p.light=!!m.lt;if(m.sk!==undefined)p.sk=m.sk;}
     else players.set(m.id,{name:t("player")+m.id,x:m.x,y:m.y,a:m.a,tx:m.x,ty:m.y,ta:m.a,escaped:!!m.e,done:!!m.d,prot:!!m.pr,light:m.lt===undefined?true:!!m.lt,sk:m.sk||0});refreshAiGone();}
-  else if(m.t==="ent"){if(!isHost&&!refreshAiGone()){entity.tx=m.x;entity.ty=m.y;}}
+  else if(m.t==="ent"){if(!isHost&&!refreshAiGone()){entity.tx=m.x;entity.ty=m.y;if(Math.hypot(m.x-entity.x,m.y-entity.y)>6){entity.x=m.x;entity.y=m.y;}}} // gun teleport: snap, no sliding
   else if(m.t==="pickup"){const it=items[m.item];if(it)it.taken=true;}
   else if(m.t==="gunPickup"){const g=guns[m.gun];if(g)g.taken=true;}
-  else if(m.t==="skill"){const p=players.get(m.id);if(m.kind===2&&!myEscaped&&!myDone&&Math.hypot(me.x-m.x,me.y-m.y)<=14){slowUntil=elapsed+4;toast(t("roarSlow"));buzz(70,0.5);}else if(p&&Math.hypot(me.x-m.x,me.y-m.y)<=16)toast(t("usedSkill",{name:p.name||t("ghostWord"),skill:GHOST_SKINS[m.kind]?t(GHOST_SKINS[m.kind].skill):""}));}
+  else if(m.t==="skill"){const p=players.get(m.id);if(p&&Math.hypot(me.x-m.x,me.y-m.y)<=20)monsterCall(Math.max(0,Math.min(4,m.kind|0)),0.35,Math.sin(Math.atan2(m.y-me.y,m.x-me.x)-me.a));if(m.kind===2&&!myEscaped&&!myDone&&Math.hypot(me.x-m.x,me.y-m.y)<=14){slowUntil=elapsed+4;toast(t("roarSlow"));buzz(70,0.5);}else if(p&&Math.hypot(me.x-m.x,me.y-m.y)<=16)toast(t("usedSkill",{name:p.name||t("ghostWord"),skill:GHOST_SKINS[m.kind]?t(GHOST_SKINS[m.kind].skill):""}));}
   else if(m.t==="shot"){if(m.id===myId&&myEscaped){myPuddle=false;const f=farthestFrom(m.x,m.y);me.x=f.x;me.y=f.y;hunterCd=elapsed+4;send({t:"pos",id:myId,x:+me.x.toFixed(2),y:+me.y.toFixed(2),a:+me.a.toFixed(2),e:1,d:0,pr:0,tp:1});toast(t("shotYou"));buzz(90,0.5);}}
   else if(m.t==="shootEnt"){if(!refreshAiGone()){if(isHost)teleportEntityFar(m.x,m.y);toast(t("entityShotFar"));}}
   else if(m.t==="catch"){if(m.id===myId)onCaught(m.byName);else if(myEscaped&&m.by===myId&&m.credit){statCatch++;hunterCd=elapsed+4;toast(t("youCaught",{name:m.victimName||t("player")}));buzz(120,0.35);}}
@@ -1666,12 +1673,12 @@ function beginGame(){
   genMaze(seed,mazeLevel);
   me={x:SPAWN.x,y:SPAWN.y,a:0.25};sanity=100;myEscaped=false;myDone=false;aiGone=(gameMode==="ghost");escapeTime=0;protectUntil=0;hunterCd=0;exitHintMin=-1;statCaught=0;statCatch=0;statAlmond=0;statGhostHit=0;ammo=0;mapBig=false;myLight=true;skillCdUntil=0;skillActiveUntil=0;myPuddle=false;slowUntil=0;updateLightBtn();updateSkillBtn();$("minimap").classList.remove("big");$("minimap").width=260;$("minimap").height=260;updateShootBtn();
   for(const[id,p]of players){p.escaped=(gameMode==="ghost"&&id===ghostId);p.done=false;p.prot=false;p.walkPhase=0;p.light=true;p.sk=0;}joyVec={x:0,y:0};sprinting=false;lastT=performance.now();stamina=100;elapsed=0;startTime=performance.now();
-  entity={x:exitPos.x,y:SPAWN.y,path:[],pi:0,repath:0,tx:exitPos.x,ty:SPAWN.y};
-  if(solid(entity.x,entity.y)){entity.x=exitPos.x;entity.y=exitPos.y;entity.tx=entity.x;entity.ty=entity.y;}
+  const es=nearestOpenCenter(exitPos.x,exitPos.y,false); // entity starts AT the exit, guarding it
+  entity={x:es.x,y:es.y,path:[],pi:0,repath:0,tx:es.x,ty:es.y};
   mode="playing";
   $("menu").classList.add("hidden");$("lobby").classList.add("hidden");$("endPanel").classList.add("hidden");$("outfitPanel").classList.add("hidden");
   $("hud").style.display="block";
-  if(gameMode==="ghost"&&myId===ghostId){myEscaped=true;updateSkillBtn();const hs=nearestOpenCenter(exitPos.x,exitPos.y,true);
+  if(gameMode==="ghost"&&myId===ghostId){myEscaped=true;updateSkillBtn();const hs=nearestOpenCenter(exitPos.x,exitPos.y,false) /* hunter starts at the exit */;
     me.x=hs.x;me.y=hs.y;me.a=Math.atan2(SPAWN.y-me.y,SPAWN.x-me.x);
     toast(t("youAreGhost"));}
   else if(gameMode==="ghost"){const gp=players.get(ghostId);
@@ -1696,7 +1703,7 @@ function becomeEscaped(){
   if(self)self.escaped=true;
   send({t:"escaped",id:myId,name:myName,time:escapeTime});
   if(remainingCount()===0){checkAllEscaped();return;}
-  const hs=nearestOpenCenter(exitPos.x,exitPos.y,true);
+  const hs=nearestOpenCenter(exitPos.x,exitPos.y,false) /* hunter starts at the exit */;
   me.x=hs.x;me.y=hs.y;me.a=Math.atan2(SPAWN.y-me.y,SPAWN.x-me.x);
   toast(t("escapedHunterSelf",{hunter:t(gameMode==="ghost"?"ghostWord":"entityWord")})+(firstHunter?t("aiGone"):""));
   updateLightBtn();buzz(140,0.6);}
@@ -1718,7 +1725,37 @@ function onCaught(byName){
   if(sanity<=0){sanity=100;toast(t("sanityCollapse"));}
 }
 
-let AC=null,humGain=null,monGain=null,monPan=null,breathGain=null,growlOsc=null,noiseBuf=null,stepT=0,stepSide=1;
+let AC=null,humGain=null,monGain=null,monPan=null,breathGain=null,growlOsc=null,growlFilter=null,breathFilter=null,noiseBuf=null,stepT=0,stepSide=1,monKind=-1,monCallT=2;
+// each monster has its own voice: growl pitch/type, breath band, footstep style, signature call
+const MON_VOICE=[
+ {type:"sawtooth",base:74,rise:34,filter:520,breath:700,stepRate:0.5,stepVol:0.8,callEvery:[4,7]},   // Smily: thin growl + creepy giggle
+ {type:"sine",base:46,rise:10,filter:190,breath:300,stepRate:0.35,stepVol:0.55,callEvery:[3,5]},     // Slug: wet bubbling gurgle, squelch steps
+ {type:"sawtooth",base:58,rise:22,filter:900,breath:900,stepRate:0.55,stepVol:1.25,callEvery:[6,10]}, // Screamer: harsh roar, heavy steps
+ {type:"sine",base:196,rise:60,filter:1400,breath:1600,stepRate:0,stepVol:0,callEvery:[5,8]},         // Wanderer: whispering wail, no footsteps
+ {type:"square",base:96,rise:40,filter:1100,breath:1100,stepRate:1.9,stepVol:0.45,callEvery:[2.5,4.5]}];// Crawler: chittering clicks, many light steps
+function setMonsterVoice(kind){if(!AC||kind===monKind)return;monKind=kind;const v=MON_VOICE[kind];
+  try{growlOsc.type=v.type;}catch(e){}
+  if(growlFilter)growlFilter.frequency.setTargetAtTime(v.filter,AC.currentTime,0.2);
+  if(breathFilter)breathFilter.frequency.setTargetAtTime(v.breath,AC.currentTime,0.2);}
+function monsterCall(kind,vol,pan){ // signature vocalisation per monster
+  if(!AC)return;if(AC.state==="suspended")AC.resume();
+  const t0=AC.currentTime,out=AC.createGain();out.gain.value=Math.max(0.02,Math.min(0.5,vol));
+  const pn=AC.createStereoPanner?AC.createStereoPanner():null;
+  if(pn){pn.pan.value=Math.max(-1,Math.min(1,pan||0));out.connect(pn);pn.connect(AC.destination);}else out.connect(AC.destination);
+  const tone=(type,f0,f1,at,dur,g)=>{const o=AC.createOscillator(),gn=AC.createGain();
+    o.type=type;o.frequency.setValueAtTime(f0,t0+at);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t0+at+dur);
+    gn.gain.setValueAtTime(0.0001,t0+at);gn.gain.exponentialRampToValueAtTime(g,t0+at+0.03);
+    gn.gain.exponentialRampToValueAtTime(0.0001,t0+at+dur);o.connect(gn);gn.connect(out);o.start(t0+at);o.stop(t0+at+dur+0.05);};
+  const noise=(at,dur,freq,g,rate)=>{if(!noiseBuf)return;const src=AC.createBufferSource();src.buffer=noiseBuf;src.playbackRate.value=rate||1;
+    const f=AC.createBiquadFilter();f.type="bandpass";f.frequency.value=freq;f.Q.value=1.1;
+    const gn=AC.createGain();gn.gain.setValueAtTime(0.0001,t0+at);gn.gain.exponentialRampToValueAtTime(g,t0+at+0.04);
+    gn.gain.exponentialRampToValueAtTime(0.0001,t0+at+dur);src.connect(f);f.connect(gn);gn.connect(out);src.start(t0+at,Math.random(),dur+0.1);};
+  if(kind===0){for(let i=0;i<5;i++)tone("sine",980-i*95,760-i*80,i*0.13,0.11,0.20);} // Smily giggle descending
+  else if(kind===1){for(let i=0;i<7;i++)tone("sine",90+Math.random()*70,42,i*0.11,0.16,0.30);noise(0,0.8,260,0.20,0.45);} // Slug bubbling
+  else if(kind===2){tone("sawtooth",82,48,0,0.9,0.42);tone("sawtooth",124,70,0.05,0.85,0.26);noise(0,0.9,850,0.30,0.8);} // Screamer roar
+  else if(kind===3){tone("sine",620,1180,0,0.7,0.13);tone("sine",930,1560,0.25,0.65,0.08);noise(0,0.9,1900,0.10,1.3);} // Wanderer wail/whisper
+  else{for(let i=0;i<11;i++)tone("square",1500+Math.random()*900,900,i*0.055,0.035,0.10);} // Crawler chitter clicks
+}
 function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();
   const o=AC.createOscillator(),o2=AC.createOscillator();humGain=AC.createGain();
   o.frequency.value=120;o2.frequency.value=240;humGain.gain.value=0.016;
@@ -1728,7 +1765,7 @@ function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitA
   monPan=AC.createStereoPanner?AC.createStereoPanner():null;
   if(monPan){monGain.connect(monPan);monPan.connect(AC.destination);}else monGain.connect(AC.destination);
   growlOsc=AC.createOscillator();growlOsc.type="sawtooth";growlOsc.frequency.value=62;
-  const gf=AC.createBiquadFilter();gf.type="lowpass";gf.frequency.value=320;
+  const gf=AC.createBiquadFilter();gf.type="lowpass";gf.frequency.value=520;growlFilter=gf;
   const gg=AC.createGain();gg.gain.value=0.55;
   const lfo=AC.createOscillator();lfo.frequency.value=0.37;
   const lfoG=AC.createGain();lfoG.gain.value=14;
@@ -1741,7 +1778,7 @@ function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitA
   const nd=noiseBuf.getChannelData(0);let lp=0;
   for(let i=0;i<nd.length;i++){const w=Math.random()*2-1;lp=lp*0.82+w*0.18;nd[i]=lp*2.4;}
   const breath=AC.createBufferSource();breath.buffer=noiseBuf;breath.loop=true;
-  const bf=AC.createBiquadFilter();bf.type="bandpass";bf.frequency.value=520;bf.Q.value=0.7;
+  const bf=AC.createBiquadFilter();bf.type="bandpass";bf.frequency.value=700;bf.Q.value=0.7;breathFilter=bf;
   breathGain=AC.createGain();breathGain.gain.value=0;
   breath.connect(bf);bf.connect(breathGain);breathGain.connect(monGain);breath.start();
   }catch(e){}}
@@ -1882,7 +1919,7 @@ function useSkill(){if(mode!=="playing"||!myEscaped)return;const kind=myGhostKin
   if(kind===1){ // black liquid: toggle floor puddle; can move, cannot catch; cd starts after restore
     if(myPuddle){myPuddle=false;skillCdUntil=elapsed+sk.cd;toast(t("restoredCd",{n:sk.cd}));buzz(180,0.25);}
     else{if(elapsed<skillCdUntil){toast(t("skillCdRemain",{n:Math.ceil(skillCdUntil-elapsed)}));return;}
-      myPuddle=true;toast(t("puddleToast"));buzz(90,0.35);}
+      myPuddle=true;toast(t("puddleToast"));monsterCall(1,0.35,0);}
     const self=players.get(myId);if(self)self.sk=skillStateCode();
     send({t:"skill",id:myId,kind:kind,x:+me.x.toFixed(2),y:+me.y.toFixed(2)});sendPos(0);updateSkillBtn();return;}
   if(elapsed<skillActiveUntil||elapsed<skillCdUntil){toast(t("skillCdRemain",{n:Math.ceil(Math.max(skillActiveUntil,skillCdUntil)-elapsed)}));return;}
@@ -1897,13 +1934,13 @@ function useSkill(){if(mode!=="playing"||!myEscaped)return;const kind=myGhostKin
       const score=Math.abs(d-3.6);if(score<bs){bs=score;best={x:px,y:py};}}
     if(!best){const n=nearestOpenCenter(target.x,target.y,true);best=n;}
     me.x=best.x;me.y=best.y;me.a=Math.atan2(target.y-me.y,target.x-me.x);hunterCd=Math.max(hunterCd,elapsed+1);
-    skillCdUntil=elapsed+sk.cd;toast(t("teleportedNear",{name:target.name||t("player"),cd:sk.cd}));buzz(1200,0.2);
+    skillCdUntil=elapsed+sk.cd;toast(t("teleportedNear",{name:target.name||t("player"),cd:sk.cd}));monsterCall(4,0.4,0);
     send({t:"skill",id:myId,kind:kind,x:+me.x.toFixed(2),y:+me.y.toFixed(2)});sendPos(1);updateSkillBtn();return;}
   // classic dash / red roar / white phase
   if(kind===0){skillActiveUntil=elapsed+3;toast(t("dashToast",{cd:sk.cd}));}
   else if(kind===2){toast(t("roarToast",{cd:sk.cd}));}
   else if(kind===3){skillActiveUntil=elapsed+4;toast(t("phaseToast",{cd:sk.cd}));}
-  skillCdUntil=elapsed+sk.cd;buzz(kind===2?65:520,kind===2?0.6:0.2);
+  skillCdUntil=elapsed+sk.cd;monsterCall(kind,0.4,0);
   const self=players.get(myId);if(self)self.sk=skillStateCode();
   send({t:"skill",id:myId,kind:kind,x:+me.x.toFixed(2),y:+me.y.toFixed(2)});sendPos(0);updateSkillBtn();}
 const skb=$("skillBtn");
@@ -1920,8 +1957,6 @@ function farthestFrom(x,y){ // open cell farthest (by corridor distance) from a 
   let best=-1,bx=1,by=1;
   for(let cy=1;cy<MS-1;cy++)for(let cx=1;cx<MS-1;cx++){
     if(grid[cy][cx]!==0||d[cy][cx]<=best)continue;
-    if(Math.hypot((cx+0.5)*CS-exitPos.x,(cy+0.5)*CS-exitPos.y)<6.4)continue; // not camping the exit door
-    if(Math.hypot((cx+0.5)*CS-SPAWN.x,(cy+0.5)*CS-SPAWN.y)<4.4)continue; // nor the spawn point
     best=d[cy][cx];bx=cx;by=cy;}
   return{x:(bx+0.5)*CS,y:(by+0.5)*CS};}
 function teleportEntityFar(x,y){if(refreshAiGone())return;const f=farthestFrom(x,y);
@@ -2028,19 +2063,24 @@ function update(dt){
   else sanity-=dt*(100/650+(dEnt<8?(8-dEnt)*0.85:0));
   if(sanity<=0){sanity=100;me.x=SPAWN.x;me.y=SPAWN.y;protectUntil=elapsed+6;toast(t("sanityCollapse"));}
   heartT-=dt;if(dEnt<11&&heartT<=0){buzz(55,0.16);heartT=0.35+dEnt*0.07;}
-  if(AC&&monGain){ // growl/breath/footsteps louder + panned as entity nears
+  if(AC&&monGain){ // each monster's own voice: louder + panned as it nears
     const prox=Math.max(0,1-dEnt/20),vol=prox*prox;
     const srcEnt=nearHunter||(aiGone?me:entity);const rel=Math.atan2(srcEnt.y-me.y,srcEnt.x-me.x)-me.a;
     const pan=Math.sin(rel);
+    const vKind=nearHunter?Math.max(0,Math.min(4,(nearHunter.outfit&&nearHunter.outfit.ghost)|0)):0; // AI entity is Smily
+    setMonsterVoice(vKind);const v=MON_VOICE[vKind];
     monGain.gain.setTargetAtTime(vol*0.5,AC.currentTime,0.15);
     if(monPan)monPan.pan.setTargetAtTime(Math.max(-1,Math.min(1,pan)),AC.currentTime,0.1);
     if(breathGain)breathGain.gain.setTargetAtTime(vol*(0.25+0.35*Math.max(0,Math.sin(elapsed*2.6))),AC.currentTime,0.12);
-    if(growlOsc)growlOsc.frequency.setTargetAtTime(58+prox*26,AC.currentTime,0.3);
+    if(growlOsc)growlOsc.frequency.setTargetAtTime(v.base+prox*v.rise,AC.currentTime,0.3);
+    monCallT-=dt;
+    if(dEnt<18&&monCallT<=0){monsterCall(vKind,0.05+vol*0.4,pan);
+      monCallT=v.callEvery[0]+Math.random()*(v.callEvery[1]-v.callEvery[0]);}
     stepT-=dt;
-    if(dEnt<20&&stepT<=0){stepSide=-stepSide;monsterStep(0.04+vol*0.30,pan+stepSide*0.25);
-      stepT=Math.max(0.42,0.95-prox*0.45);}}
+    if(dEnt<20&&v.stepRate>0&&stepT<=0){stepSide=-stepSide;monsterStep((0.04+vol*0.30)*v.stepVol,pan+stepSide*0.25);
+      stepT=Math.max(0.16,(0.95-prox*0.45)/v.stepRate);}}
   if(humGain)humGain.gain.value=0.010+0.014*flicker;
-  flickT-=dt;if(flickT<=0){flicker=Math.random()<0.12?0.25+Math.random()*0.4:0.92+Math.random()*0.08;flickT=0.05+Math.random()*0.5;}
+  flickT-=dt;if(flickT<=0){flicker=Math.random()<0.05?0.35+Math.random()*0.35:0.96+Math.random()*0.04;flickT=0.4+Math.random()*1.6;}
   items.forEach((it,i)=>{if(!myEscaped&&!it.taken&&Math.hypot(it.x-me.x,it.y-me.y)<0.65){
     it.taken=true;statAlmond++;sanity=Math.min(100,sanity+35);toast(t("almondToast"));buzz(660,0.15);
     send({t:"pickup",item:i});}});
@@ -2088,7 +2128,7 @@ function update(dt){
         entity.x+=dx/d*eSpeed*dt;entity.y+=dy/d*eSpeed*dt;}}
     const checkCatch=(x,y,id)=>{if(Math.hypot(x-entity.x,y-entity.y)<1.0){
       if(id===myId)onCaught(t("entityWord"));else send({t:"catch",id:id,byName:t("entityWord")});
-      entity.x=exitPos.x;entity.y=SPAWN.y;if(solid(entity.x,entity.y)){entity.x=exitPos.x;entity.y=exitPos.y;}
+      const es2=nearestOpenCenter(exitPos.x,exitPos.y,false);entity.x=es2.x;entity.y=es2.y;entity.tx=es2.x;entity.ty=es2.y; // back to guarding the exit
       entity.path=[];entity.repath=0;}};
     if(!myEscaped&&elapsed>=protectUntil)checkCatch(me.x,me.y,myId);
     for(const[id,p]of players)if(id!==myId&&!p.escaped&&!p.prot)checkCatch(p.x,p.y,id);
@@ -2119,7 +2159,19 @@ function shade(c,f){const r=(c&255)*f,g=((c>>8)&255)*f,b=((c>>16)&255)*f;
   return(255<<24)|(Math.min(255,b)<<16)|(Math.min(255,g)<<8)|Math.min(255,r);}
 function viewDist(){if(mode!=="playing")return 15;if(myEscaped)return 17;return myLight?23:5.5;} // flashlight on sees far; off barely sees the road
 
-// ---- first-person swinging hands (human + monster), phase from own movement ----
+// ---- first-person swinging hands: detailed image sprites (human + each monster) ----
+const HAND_FILES=["sprites/hands-human.png","sprites/hands-smily.png","sprites/hands-slug.png","sprites/hands-screamer.png","sprites/hands-wanderer.png","sprites/hands-crawler.png"];
+const handImgs=HAND_FILES.map(f=>{const i=new Image();i.src=f;return i;});
+let handTintCache={};
+function tintedHumanHands(){ // grey sleeve in the photo multiplied by suit colour; black gloves stay black
+  const key=myOutfit.c;if(handTintCache[key])return handTintCache[key];
+  const img=handImgs[0];if(!img.complete||!img.naturalWidth)return img;
+  const c=document.createElement("canvas");c.width=img.naturalWidth;c.height=img.naturalHeight;
+  const g=c.getContext("2d");g.drawImage(img,0,0);
+  g.globalCompositeOperation="multiply";g.fillStyle="rgb("+OUTFIT_COLORS[key].rgb.map(v=>Math.min(255,v*1.55)).join(",")+")";g.fillRect(0,0,c.width,c.height);
+  g.globalCompositeOperation="destination-in";g.drawImage(img,0,0);
+  handTintCache[key]=c;return c;}
+
 let fpPhase=0,fpPrev=null,fpAmp=0;
 function drawFirstPersonHands(){
   if(mode!=="playing"||myDone)return;
@@ -2141,45 +2193,131 @@ function drawFirstPersonHands(){
   function arm(side,extra){
     const ph=fpPhase+(side<0?0:Math.PI)+(extra?0.9:0);
     const swing=Math.sin(ph),lift=Math.max(0,Math.cos(ph));
-    const reach=ghost?(extra?0.13:0.30):0.24; // Crawler: inner pair + outer pair, exactly 4 hands total
-    const hx=W*(side<0?reach:1-reach)+swing*W*0.018*amp*(side<0?1:-1);
-    const hy=H*(ghost?0.80:0.845)-lift*H*0.055*amp+(extra?H*0.10:0)+Math.sin(t*1.7+side)*1.2*(1-amp);
-    const bx=W*(side<0?-0.04:1.04),by=H*1.06;
-    const aw=W*(ghost?0.052:0.075)*(extra?0.7:1); // arm half-width at base
+    const reach=ghost?(extra?0.12:0.29):0.235; // Crawler: inner pair + outer pair, exactly 4 hands total
+    const hx=W*(side<0?reach:1-reach)+swing*W*0.016*amp*(side<0?1:-1);
+    const hy=H*(ghost?0.81:0.85)-lift*H*0.05*amp+(extra?H*0.09:0)+Math.sin(t*1.7+side)*1.2*(1-amp);
+    const hr=Math.min(W*(ghost?0.034:0.040),H*0.095)*(extra?0.72:1); // palm half-width, capped so hands are not blobs
+    const bx=W*(side<0?-0.06:1.06),by=H*1.10; // forearm enters from bottom corner
+    const ex=bx+(hx-bx)*0.52+side*hr*0.7,ey=by+(hy-by)*0.52; // elbow bend
+    const aw=hr*(ghost?0.85:1.55); // forearm half-width at elbow (wide sleeve / monster arm)
     ctx.save();
     if(ghost&&kind===3)ctx.globalAlpha=0.35+0.65*(0.5+0.5*Math.sin(t*2.2+side*0.7)); // Wanderer fades transparent/opaque
-    // sleeve / arm: tapered shape from bottom corner to hand, with shading
-    const grad=ctx.createLinearGradient(bx,by,hx,hy);grad.addColorStop(0,dark);grad.addColorStop(1,col);
-    ctx.fillStyle=grad;ctx.beginPath();
-    ctx.moveTo(bx,by);ctx.lineTo(hx-aw*0.55,hy+H*0.02);ctx.lineTo(hx+aw*0.55,hy+H*0.02);ctx.lineTo(bx+side*aw*1.7,by);ctx.closePath();ctx.fill();
-    ctx.strokeStyle="rgba(0,0,0,.45)";ctx.lineWidth=1.4;ctx.stroke();
-    if(!ghost&&myOutfit.deco.stripes){ctx.strokeStyle="rgba(235,240,225,.9)";ctx.lineWidth=3;
-      ctx.beginPath();ctx.moveTo(bx+(hx-bx)*0.55-aw*0.4,by+(hy-by)*0.55);ctx.lineTo(bx+(hx-bx)*0.55+aw*0.4,by+(hy-by)*0.55);ctx.stroke();}
-    if(ghost&&kind===1){ctx.fillStyle="#0a0a0e";for(let i=0;i<6;i++){const fall=((t*55+i*23+side*11)%46);const dx2=hx+((i%3)-1)*aw*0.55+Math.sin(t*3+i)*1.5;ctx.beginPath();ctx.ellipse(dx2,hy+hr*0.4+fall,2.6,6+fall*0.12,0,0,7);ctx.fill();}ctx.strokeStyle="#0a0a0e";ctx.lineWidth=2;for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(hx+i*aw*0.5,hy);ctx.lineTo(hx+i*aw*0.5,hy+H*0.03+((t*40+i*13)%18));ctx.stroke();}} // Slug drips black liquid continuously
-    // hand
-    const hr=W*(ghost?0.040:0.046)*(extra?0.75:1);
-    ctx.fillStyle=gloveCol;ctx.beginPath();ctx.ellipse(hx,hy,hr,hr*0.82,side*0.25,0,7);ctx.fill();
-    ctx.strokeStyle="rgba(0,0,0,.5)";ctx.stroke();
-    // fingers / claws reaching forward (up-screen)
-    const fl=hr*(ghost?2.1:1.25),spread=ghost?0.62:0.42;
-    ctx.strokeStyle=gloveCol;ctx.lineCap="round";
-    for(let i=-1.5;i<=1.5;i++){ctx.lineWidth=hr*(ghost?0.20:0.30);
-      const wig=(ghost&&(kind===0||kind===4))?Math.sin(t*7+i*1.9+side*2+(extra?1.3:0))*hr*0.28:0; // Smily/Crawler fingers always wiggling
-      const curl=(ghost&&(kind===0||kind===4))?(0.5+0.5*Math.sin(t*5.3+i*2.4+side))*hr*0.35:0;
-      ctx.beginPath();ctx.moveTo(hx+i*hr*0.42,hy-hr*0.45);
-      ctx.quadraticCurveTo(hx+i*hr*spread+wig,hy-fl*0.62,hx+i*hr*spread*1.12+wig*1.4,hy-fl+curl);ctx.stroke();
-      if(ghost){ctx.fillStyle="#e8e2d0";ctx.beginPath();const tx2=hx+i*hr*spread*1.12+wig*1.4,ty2=hy-fl+curl;
-        ctx.moveTo(tx2-2,ty2+2);ctx.lineTo(tx2,ty2-hr*0.55);ctx.lineTo(tx2+2,ty2+2);ctx.closePath();ctx.fill();}}
+    ctx.lineCap="round";ctx.lineJoin="round";
+    // forearm: thick tapered limb elbow->wrist with shading, not a thin line
+    const grad=ctx.createLinearGradient(bx,by,hx,hy);grad.addColorStop(0,dark);grad.addColorStop(0.55,col);grad.addColorStop(1,gloveCol);
+    ctx.strokeStyle=grad;ctx.lineWidth=aw*2;
+    ctx.beginPath();ctx.moveTo(bx,by);ctx.quadraticCurveTo(ex,ey,hx,hy+hr*0.55);ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.20)";ctx.lineWidth=aw*0.55; // top light on the arm
+    ctx.beginPath();ctx.moveTo(bx-side*aw*0.4,by-hr*0.4);ctx.quadraticCurveTo(ex-side*aw*0.45,ey-hr*0.35,hx-side*hr*0.35,hy+hr*0.25);ctx.stroke();
+    ctx.strokeStyle="rgba(0,0,0,.38)";ctx.lineWidth=aw*0.5; // underside shadow
+    ctx.beginPath();ctx.moveTo(bx+side*aw*0.55,by);ctx.quadraticCurveTo(ex+side*aw*0.55,ey,hx+side*hr*0.4,hy+hr*0.6);ctx.stroke();
+    if(!ghost){ // hazmat sleeve: cuff band, wrinkle folds, seam stitching
+      ctx.strokeStyle=dark;ctx.lineWidth=hr*0.42;
+      ctx.beginPath();ctx.moveTo(hx-side*hr*0.95,hy+hr*0.78);ctx.lineTo(hx+side*hr*0.95,hy+hr*0.62);ctx.stroke();
+      ctx.strokeStyle="rgba(0,0,0,.30)";ctx.lineWidth=2;
+      for(let i=0;i<4;i++){const f=0.30+i*0.16,wx=bx+(hx-bx)*f,wy=by+(hy-by)*f;
+        ctx.beginPath();ctx.moveTo(wx-aw*(1.05-f*0.4),wy+hr*0.25);ctx.quadraticCurveTo(wx,wy-hr*0.18,wx+aw*(1.05-f*0.4),wy+hr*0.1);ctx.stroke();}
+      ctx.strokeStyle="rgba(255,255,255,.35)";ctx.setLineDash([4,4]);ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.moveTo(bx+(hx-bx)*0.2,by+(hy-by)*0.2);ctx.quadraticCurveTo(ex,ey,hx,hy+hr*0.7);ctx.stroke();ctx.setLineDash([]);
+    }else if(kind===2){ // Screamer: muscle striations + veins
+      ctx.strokeStyle="rgba(60,5,5,.55)";ctx.lineWidth=2.4;
+      for(let i=0;i<5;i++){const f=0.25+i*0.15;ctx.beginPath();
+        ctx.moveTo(bx+(hx-bx)*f-aw*0.7,by+(hy-by)*f);ctx.quadraticCurveTo(bx+(hx-bx)*(f+0.07),by+(hy-by)*(f+0.07)-hr*0.3,bx+(hx-bx)*(f+0.14)+aw*0.5,by+(hy-by)*(f+0.14));ctx.stroke();}
+    }else if(kind===0||kind===4){ // Smily/Crawler: bony ridges along the long arm
+      ctx.strokeStyle="rgba(0,0,0,.35)";ctx.lineWidth=2;
+      for(let i=0;i<6;i++){const f=0.18+i*0.13,wx=bx+(hx-bx)*f,wy=by+(hy-by)*f;
+        ctx.beginPath();ctx.moveTo(wx-aw*0.8,wy);ctx.lineTo(wx+aw*0.8,wy-hr*0.22);ctx.stroke();}
+    }else if(kind===1){ // Slug: glossy wet streaks down the arm
+      ctx.strokeStyle="rgba(150,160,180,.4)";ctx.lineWidth=3;
+      for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(bx+i*aw*0.5,by);ctx.quadraticCurveTo(ex+i*aw*0.45,ey,hx+i*hr*0.4,hy+hr*0.5);ctx.stroke();}
+    }
+    if(ghost&&kind===1){ctx.fillStyle="#0a0a0e";for(let i=0;i<6;i++){const fall=((t*55+i*23+side*11)%46);const dx2=hx+((i%3)-1)*hr*0.8+Math.sin(t*3+i)*1.5;ctx.beginPath();ctx.ellipse(dx2,hy+hr*0.4+fall,2.6,6+fall*0.12,0,0,7);ctx.fill();}ctx.strokeStyle="#0a0a0e";ctx.lineWidth=2;for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(hx+i*hr*0.5,hy);ctx.lineTo(hx+i*hr*0.5,hy+H*0.03+((t*40+i*13)%18));ctx.stroke();}} // Slug drips black liquid continuously
+    // palm: shaped hand back with knuckles, not a round blob
+    const pw=hr*(ghost?0.82:1.0),pl=hr*(ghost?1.25:1.15);
+    const palmGrad=ctx.createLinearGradient(hx-pw,hy-pl,hx+pw,hy+pl);
+    palmGrad.addColorStop(0,gloveCol);palmGrad.addColorStop(1,dark);
+    ctx.fillStyle=palmGrad;ctx.beginPath();
+    ctx.moveTo(hx-pw*0.72,hy+pl*0.85);
+    ctx.quadraticCurveTo(hx-pw*1.02,hy+pl*0.1,hx-pw*0.88,hy-pl*0.55);
+    ctx.quadraticCurveTo(hx-pw*0.55,hy-pl*0.95,hx,hy-pl*0.92);
+    ctx.quadraticCurveTo(hx+pw*0.55,hy-pl*0.95,hx+pw*0.88,hy-pl*0.55);
+    ctx.quadraticCurveTo(hx+pw*1.02,hy+pl*0.1,hx+pw*0.72,hy+pl*0.85);
+    ctx.quadraticCurveTo(hx,hy+pl*1.05,hx-pw*0.72,hy+pl*0.85);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="rgba(0,0,0,.5)";ctx.lineWidth=1.6;ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,.16)";ctx.beginPath(); // knuckle light
+    ctx.ellipse(hx-side*pw*0.25,hy-pl*0.55,pw*0.55,pl*0.30,side*0.3,0,7);ctx.fill();
+    if(!ghost){ctx.strokeStyle="rgba(0,0,0,.35)";ctx.lineWidth=1.6; // glove seams + palm pad lines
+      ctx.beginPath();ctx.moveTo(hx-pw*0.7,hy+pl*0.35);ctx.quadraticCurveTo(hx,hy+pl*0.05,hx+pw*0.7,hy+pl*0.3);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(hx-side*pw*0.75,hy-pl*0.2);ctx.quadraticCurveTo(hx-side*pw*0.1,hy+pl*0.3,hx+side*pw*0.35,hy+pl*0.75);ctx.stroke();}
+    // fingers: 4 fingers, 3 segments each, varied lengths, joints; thumb on inner side
+    const flBase=hr*(ghost?2.5:1.85),lens=[0.86,1.0,0.94,0.72];
+    function finger(fx,fy,ang,len,wid,wig,curl){
+      let x=fx,y=fy,a=ang;const seg=[0.42,0.33,0.25];
+      for(let j=0;j<3;j++){const sl=len*seg[j],bend=curl*(j+1)*0.16+wig*0.012*(j+1);
+        const nx=x+Math.sin(a+bend)*sl,ny=y-Math.cos(a+bend)*sl;
+        ctx.strokeStyle=gloveCol;ctx.lineWidth=wid*(1-j*0.22);
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(nx,ny);ctx.stroke();
+        ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=wid*0.34; // finger top light
+        ctx.beginPath();ctx.moveTo(x-wid*0.18,y);ctx.lineTo(nx-wid*0.18,ny);ctx.stroke();
+        ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.arc(nx,ny,wid*0.30,0,7);ctx.fill(); // joint
+        x=nx;y=ny;a+=bend;}
+      if(ghost){ctx.fillStyle=kind===1?"#0a0a0e":"#e8e2d0";ctx.beginPath(); // claw
+        const cl=hr*(kind===2?0.55:0.85);
+        ctx.moveTo(x-wid*0.42,y+2);ctx.quadraticCurveTo(x+Math.sin(a)*cl*0.6,y-Math.cos(a)*cl*0.6,x+Math.sin(a+0.25)*cl,y-Math.cos(a+0.25)*cl);
+        ctx.quadraticCurveTo(x+wid*0.42,y+2,x-wid*0.42,y+2);ctx.fill();}
+      else{ctx.fillStyle="rgba(255,255,255,.28)";ctx.beginPath();ctx.ellipse(x,y-2,wid*0.34,wid*0.44,0,0,7);ctx.fill();} // glove fingertip pad
+    }
+    for(let i=0;i<4;i++){
+      const fx=hx+(i-1.5)*pw*0.48,fy=hy-pl*0.82;
+      const wig=(ghost&&(kind===0||kind===4))?Math.sin(t*7+i*1.9+side*2+(extra?1.3:0))*hr*0.30:Math.sin(t*2.1+i*1.4+side)*hr*0.05;
+      const curl=(ghost&&(kind===0||kind===4))?(0.5+0.5*Math.sin(t*5.3+i*2.4+side)):0.25+0.2*Math.sin(ph+i);
+      finger(fx,fy,(i-1.5)*0.20+side*0.05,flBase*lens[i],hr*(ghost?0.30:0.40),wig,curl);
+    }
+    // thumb: inner side, angled out, 2 segments via finger()
+    finger(hx-side*pw*0.88,hy+pl*0.05,-side*(ghost?0.85:0.95),flBase*0.58,hr*(ghost?0.34:0.46),
+      (ghost&&(kind===0||kind===4))?Math.sin(t*6.2+side)*hr*0.25:0,0.3);
     ctx.restore();
     return{x:hx,y:hy,hr:hr};
   }
-  const L=arm(-1,false),R=arm(1,false);
-  if(ghost&&kind===4){arm(-1,true);arm(1,true);} // Crawler outer pair: 2 main + 2 outer = exactly 4 hands, no more
-  if(!ghost&&ammo>0){ // gun in right hand
-    ctx.save();ctx.translate(R.x,R.y-R.hr*0.4);ctx.rotate(-0.12);
-    ctx.fillStyle="#1c1c20";ctx.fillRect(-3,-R.hr*2.1,7,R.hr*2.1);
-    ctx.fillStyle="#33333a";ctx.fillRect(-4.5,-R.hr*2.25,10,6);
-    ctx.fillStyle="#4a3a22";ctx.fillRect(-3,-2,7,R.hr*0.8);ctx.restore();}
+  let L,R;
+  const hImg=ghost?handImgs[kind+1]:tintedHumanHands();
+  if(hImg&&(hImg.naturalWidth||hImg.width)){ // image hands: left/right halves swing independently
+    const iw=hImg.naturalWidth||hImg.width,ih=hImg.naturalHeight||hImg.height;
+    const halfW=Math.min(W*0.25,H*0.55),halfH=halfW*(ih/(iw/2));
+    function imgArm(side){
+      const ph=fpPhase+(side<0?0:Math.PI);
+      const bob=Math.sin(ph)*H*0.028*amp+Math.sin(t*1.7+side)*1.5*(1-amp);
+      const sway=Math.cos(ph)*W*0.012*amp;
+      const wig=(ghost&&(kind===0||kind===4))?Math.sin(t*7+side*2)*0.018:0; // Smily/Crawler fingers keep moving: fast tremble
+      const dx=side<0?-halfW*0.06+sway:W-halfW*0.94+sway;
+      const dy=H-halfH*0.86+bob;
+      ctx.save();
+      if(ghost&&kind===3)ctx.globalAlpha=0.35+0.65*(0.5+0.5*Math.sin(t*2.2+side*0.7)); // Wanderer fades transparent/opaque
+      ctx.translate(dx+halfW/2,H);ctx.rotate(side*(0.02+wig)+Math.sin(ph)*0.035*amp);ctx.translate(-(dx+halfW/2),-H);
+      ctx.shadowColor="rgba(0,0,0,.55)";ctx.shadowBlur=18;ctx.shadowOffsetY=6;
+      ctx.drawImage(hImg,side<0?0:iw/2,0,iw/2,ih,dx,dy,halfW,halfH);
+      ctx.restore();
+      if(ghost&&kind===1){ctx.fillStyle="#0a0a0e";for(let i=0;i<7;i++){const fall=((t*70+i*29+side*13)%90); // Slug hands drip black liquid
+        const ddx=dx+halfW*(0.25+((i*37)%50)/100);ctx.beginPath();ctx.ellipse(ddx,dy+halfH*0.42+fall,3,7+fall*0.10,0,0,7);ctx.fill();}}
+      return{x:dx+halfW*(side<0?0.62:0.38),y:dy+halfH*0.42,hr:halfW*0.20};}
+    L=imgArm(-1);R=imgArm(1); // Crawler photo already has exactly 4 hands
+  }else{ // fallback while the photo loads: detailed canvas hands
+    L=arm(-1,false);R=arm(1,false);
+    if(ghost&&kind===4){arm(-1,true);arm(1,true);}}
+  if(!ghost&&ammo>0){ // detailed pistol in right hand, like concept: slide, barrel, sights, trigger guard, grip
+    ctx.save();ctx.translate(R.x,R.y-R.hr*0.2);ctx.rotate(-0.10);
+    const u=R.hr;
+    ctx.fillStyle="#15151a";ctx.beginPath();ctx.moveTo(-u*0.28,u*0.7);ctx.lineTo(u*0.42,u*0.7);ctx.lineTo(u*0.30,-u*0.5);ctx.lineTo(-u*0.18,-u*0.5);ctx.closePath();ctx.fill(); // grip
+    ctx.strokeStyle="#3a3a42";ctx.lineWidth=2;for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(-u*0.18,u*(0.55-i*0.28));ctx.lineTo(u*0.36,u*(0.45-i*0.28));ctx.stroke();}
+    ctx.fillStyle="#23232b";ctx.fillRect(-u*0.42,-u*2.55,u*0.84,u*2.15); // slide/barrel body
+    ctx.fillStyle="#3d3d48";ctx.fillRect(-u*0.42,-u*2.55,u*0.30,u*2.15); // slide highlight
+    ctx.fillStyle="#0c0c10";ctx.fillRect(-u*0.30,-u*2.78,u*0.60,u*0.28); // muzzle
+    ctx.fillStyle="#565664";ctx.fillRect(-u*0.07,-u*3.02,u*0.14,u*0.28); // front sight
+    ctx.fillStyle="#565664";ctx.fillRect(-u*0.34,-u*0.62,u*0.16,u*0.22);ctx.fillRect(u*0.18,-u*0.62,u*0.16,u*0.22); // rear sight
+    ctx.strokeStyle="#2c2c34";ctx.lineWidth=u*0.16;ctx.beginPath();ctx.arc(u*0.05,-u*0.18,u*0.42,0.2,2.6);ctx.stroke(); // trigger guard
+    ctx.strokeStyle="#777784";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(u*0.02,-u*0.38);ctx.quadraticCurveTo(u*0.18,-u*0.10,u*0.02,u*0.12);ctx.stroke(); // trigger
+    ctx.fillStyle="#4a4a56";for(let i=0;i<5;i++)ctx.fillRect(-u*0.36,-u*(0.95+i*0.22),u*0.72,2); // slide serrations
+    ctx.restore();}
   else if(!ghost&&myLight){ // flashlight glow from left hand
     const rg=ctx.createRadialGradient(L.x,L.y,2,L.x,L.y,W*0.22);
     rg.addColorStop(0,"rgba(255,246,200,.30)");rg.addColorStop(1,"rgba(255,246,200,0)");
