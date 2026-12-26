@@ -303,7 +303,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-ac
   <div class="small">iOS 與 Android 都用瀏覽器開這個網址：開房間的人把房間代碼給朋友，朋友輸入代碼加入，不用同一個 Wi-Fi。建議橫向遊玩。別踩黑色液體，會變慢。逃出去的人會變成實體回來抓人，直到所有人都逃出去才結束。第一個玩家變成實體後，原本的實體就會消失。點右上小地圖可放大看自己在哪裡。地圖裡有 16 把槍可撿，每把 5 發子彈，射中實體會把牠傳送到離你最遠的地方。房間裡可選鬼抓人模式：房主選一個人開局直接當鬼抓人，人類小地圖直接顯示路線、看得到鬼。</div>
   <div class="small" id="menuMsg"></div>
   <div class="warn"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 L22 20 H2 Z"/><path d="M12 10 V15"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg>含閃爍燈光 · 建議戴耳機</div>
-  <div id="versionTag">網頁版 v1.9</div>
+  <div id="versionTag">網頁版 v2.0</div>
 </div>
 
 
@@ -372,16 +372,16 @@ function genMaze(seed){
   // loops: knock down some walls between two corridors -> ring routes / more forks (not one forced path)
   for(let y=1;y<MS-1;y++)for(let x=1;x<MS-1;x++){if(grid[y][x]!==1)continue;
     const h=grid[y][x-1]===0&&grid[y][x+1]===0,v=grid[y-1][x]===0&&grid[y+1][x]===0;
-    if((h||v)&&rnd()<0.14)grid[y][x]=0;}
+    if((h||v)&&rnd()<0.38)grid[y][x]=0;}
   // sparse random openings only (was 0.32): keep corridors maze-like instead of one open hall
-  for(let i=0;i<MS*MS*0.10;i++){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);grid[y][x]=0;}
+  for(let i=0;i<MS*MS*0.16;i++){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);grid[y][x]=0;}
   for(let i=0;i<14;i++){const w=3+((rnd()*3)|0),x=2+((rnd()*(MS-2-w))|0),y=2+((rnd()*(MS-2-w))|0);
     for(let dy=0;dy<w;dy++)for(let dx=0;dx<w;dx++)grid[y+dy][x+dx]=0;}
   // wall stubs: short wall runs inside open areas -> dead ends, detours, broken sight lines.
   // Placed in batches; a batch is reverted if it would seal off >10% of open cells.
-  for(let batch=0;batch<7;batch++){
+  for(let batch=0;batch<4;batch++){
     const snap=grid.map(r=>r.slice());
-    for(let i=0;i<12;i++){const horiz=rnd()<0.5,len=3+((rnd()*5)|0);
+    for(let i=0;i<8;i++){const horiz=rnd()<0.5,len=3+((rnd()*5)|0);
       const x=3+((rnd()*(MS-6-len))|0),y=3+((rnd()*(MS-6-len))|0);
       if(x<7&&y<7)continue;
       for(let k=0;k<len;k++){const cx=horiz?x+k:x,cy=horiz?y:y+k;
@@ -394,9 +394,9 @@ function genMaze(seed){
   // pillars: isolated columns in open areas (grid=2) -> open hall feeling, ring stays walkable
   let pillars=0;
   // batched like wall stubs: revert a batch if pillars would seal off >8% of open cells
-  for(let batch=0;batch<8&&pillars<150;batch++){
+  for(let batch=0;batch<8&&pillars<90;batch++){
     const snap=grid.map(r=>r.slice());let added=0;
-    for(let i=0;i<2600&&added<24&&pillars+added<150;i++){const x=2+((rnd()*(MS-4))|0),y=2+((rnd()*(MS-4))|0);
+    for(let i=0;i<2600&&added<24&&pillars+added<90;i++){const x=2+((rnd()*(MS-4))|0),y=2+((rnd()*(MS-4))|0);
       if(x<4&&y<4)continue;
       if(grid[y][x]!==0)continue;
       // pillar only where you can walk around it: cross neighbours open + most of ring open
@@ -430,6 +430,20 @@ function genMaze(seed){
      if(!end)break;
      let cur=end;while(cur){grid[cur[1]][cur[0]]=0;cur=prev.get(cur[0]+","+cur[1]);}
    }}
+  { // extra interconnect: more ring routes, fewer dead ends / diagonal pinches, so passages link up as much as possible
+    for(let y=1;y<MS-1;y++)for(let x=1;x<MS-1;x++){if(grid[y][x]!==1)continue;
+      const h=grid[y][x-1]===0&&grid[y][x+1]===0,v=grid[y-1][x]===0&&grid[y+1][x]===0;
+      if((h||v)&&rnd()<0.45)grid[y][x]=0;}
+    for(let y=1;y<MS-1;y++)for(let x=1;x<MS-1;x++){ // diagonal pinch (only corner-touching): open one side so it is walkable
+      if(grid[y][x]===0&&grid[y+1][x+1]===0&&grid[y][x+1]>=1&&grid[y+1][x]>=1)grid[y][x+1]=0;
+      if(grid[y][x+1]===0&&grid[y+1][x]===0&&grid[y][x]>=1&&grid[y+1][x+1]>=1)grid[y][x]=0;}
+    for(let y=2;y<MS-2;y++)for(let x=2;x<MS-2;x++){if(grid[y][x]!==0)continue;
+      const nb=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>grid[y+dy][x+dx]===0);
+      if(nb.length!==1||rnd()<0.35)continue; // connect most dead ends into loops, keep a few
+      const opts=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>grid[y+dy][x+dx]>=1&&grid[y+2*dy]&&grid[y+2*dy][x+2*dx]===0);
+      if(opts.length){const[dx,dy]=opts[(rnd()*opts.length)|0];grid[y+dy][x+dx]=0;}}
+    grid[1][1]=0;grid[1][2]=0;grid[2][1]=0;grid[2][2]=0;
+  }
   const dist=bfsDist(1,1);let best=0,bx=MS-2,by=MS-2;
   for(let y=1;y<MS-1;y++)for(let x=1;x<MS-1;x++)if(dist[y][x]>best){best=dist[y][x];bx=x;by=y;}
   // exit must stand ON a corridor cell (open floor with a through-route), never in/against a wall:
@@ -501,7 +515,7 @@ function nearestOpenCenter(x,y,avoidZones){ // nearest open corridor cell centre
     if(grid[gy][gx]!==0||d[gy][gx]<0||d[gy][gx]>=best)continue;
     const px=(gx+0.5)*CS,py=(gy+0.5)*CS;
     if(blocked(px,py,0.22))continue; // centre must have full clearance
-    if(avoidZones&&(Math.hypot(px-exitPos.x,py-exitPos.y)<6.4||Math.hypot(px-SPAWN.x,py-SPAWN.y)<4.4))continue;
+    if(avoidZones&&(Math.hypot(px-exitPos.x,py-exitPos.y)<3.2||Math.hypot(px-SPAWN.x,py-SPAWN.y)<2.6))continue;
     best=d[gy][gx];bx=gx;by=gy;}
   if(bx<0)return{x:SPAWN.x,y:SPAWN.y};
   return{x:(bx+0.5)*CS,y:(by+0.5)*CS};}
@@ -1273,10 +1287,9 @@ function update(dt){
   const m=Math.hypot(fwd,str);if(m>0.05){const s=speed*Math.min(1,m)/m;
     const vx=(Math.cos(me.a)*fwd-Math.sin(me.a)*str)*s,vy=(Math.sin(me.a)*fwd+Math.cos(me.a)*str)*s;
     movePlayer(me,vx,vy,dt);}
-  if(myEscaped){ // hunters cannot camp the exit door or the spawn point (relocate along corridors, never push through walls)
-    if(Math.hypot(me.x-exitPos.x,me.y-exitPos.y)<6||Math.hypot(me.x-SPAWN.x,me.y-SPAWN.y)<4){
-      const s=nearestOpenCenter(me.x,me.y,true);me.x=s.x;me.y=s.y;}}
-  if(blocked(me.x,me.y,0.22)){const s=nearestOpenCenter(me.x,me.y,myEscaped);me.x=s.x;me.y=s.y;} // embedded in a wall -> nearest open corridor
+  // NO air wall: ghost/hunter can walk anywhere, including past the exit and spawn.
+  // Anti-camp is catch-only (see catch loop): no catching right at the exit door / spawn pocket.
+  if(blocked(me.x,me.y,0.22)){const s=nearestOpenCenter(me.x,me.y,false);me.x=s.x;me.y=s.y;} // embedded in a wall -> nearest open corridor
   let dEnt=refreshAiGone()?1e9:Math.hypot(entity.x-me.x,entity.y-me.y); // vanished AI entity: no sanity drain / heartbeat / growl
   let nearHunter=null;
   if(!myEscaped)for(const[id,p]of players)if(id!==myId&&p.escaped){
@@ -1312,6 +1325,7 @@ function update(dt){
     if(mv<1){p.walkPhase=(p.walkPhase||0)+mv*2.05;p.walkSpeed=((p.walkSpeed||0)+(dt>0?mv/dt:0))/2;}}
   if(myEscaped&&elapsed>=hunterCd){ // player-entity catches runners
     for(const[id,p]of players){if(id===myId||p.escaped||p.prot)continue;
+      if(Math.hypot(p.x-exitPos.x,p.y-exitPos.y)<2.4||Math.hypot(p.x-SPAWN.x,p.y-SPAWN.y)<2.2)continue; // safe pocket: cannot catch at exit door/spawn, but ghost can walk through freely (no air wall)
       if(Math.hypot(p.x-me.x,p.y-me.y)<0.75){
         send({t:"catch",id:id,by:myId,byName:myName+"（實體）"});
         statCatch++;toast("你抓到 "+(p.name||"玩家")+" 了！他回出生點繼續逃");
