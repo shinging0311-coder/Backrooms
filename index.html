@@ -298,7 +298,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-ac
   <div class="small">iOS 與 Android 都用瀏覽器開這個網址：開房間的人把房間代碼給朋友，朋友輸入代碼加入，不用同一個 Wi-Fi。建議橫向遊玩。別踩黑色液體，會變慢。逃出去的人會變成實體回來抓人，直到所有人都逃出去才結束。點右上小地圖可放大看自己在哪裡。地圖裡有槍可撿，每把 5 發子彈，射中實體會把牠傳送到離你最遠的地方。</div>
   <div class="small" id="menuMsg"></div>
   <div class="warn"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 L22 20 H2 Z"/><path d="M12 10 V15"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg>含閃爍燈光 · 建議戴耳機</div>
-  <div id="versionTag">網頁版 v1.5</div>
+  <div id="versionTag">網頁版 v1.6</div>
 </div>
 
 
@@ -353,7 +353,7 @@ addEventListener("resize",fit);fit();
 
 // ---------- seeded RNG + maze ----------
 function mulberry(seed){let t=seed>>>0;return()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296;};}
-const MS=85,CS=1.7; // bigger map (85x85, ~2.2x area of 57x57), same seed sync for all phones // CS: world units per maze cell -> walls much farther apart, wide rooms/corridors
+const MS=65,CS=1.7; // smaller map (65x65), same seed sync for all phones // CS: world units per maze cell -> walls much farther apart, wide rooms/corridors
 const SPAWN={x:1.5*CS,y:1.5*CS};
 let grid=[],exitPos={x:(MS-2.5)*CS,y:(MS-2.5)*CS},items=[],guns=[],pools=[],poolGrid=[],mazeSeed=0;
 function genMaze(seed){
@@ -368,13 +368,13 @@ function genMaze(seed){
     if((h||v)&&rnd()<0.14)grid[y][x]=0;}
   // sparse random openings only (was 0.32): keep corridors maze-like instead of one open hall
   for(let i=0;i<MS*MS*0.10;i++){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);grid[y][x]=0;}
-  for(let i=0;i<22;i++){const w=3+((rnd()*3)|0),x=2+((rnd()*(MS-2-w))|0),y=2+((rnd()*(MS-2-w))|0);
+  for(let i=0;i<14;i++){const w=3+((rnd()*3)|0),x=2+((rnd()*(MS-2-w))|0),y=2+((rnd()*(MS-2-w))|0);
     for(let dy=0;dy<w;dy++)for(let dx=0;dx<w;dx++)grid[y+dy][x+dx]=0;}
   // wall stubs: short wall runs inside open areas -> dead ends, detours, broken sight lines.
   // Placed in batches; a batch is reverted if it would seal off >10% of open cells.
   for(let batch=0;batch<7;batch++){
     const snap=grid.map(r=>r.slice());
-    for(let i=0;i<16;i++){const horiz=rnd()<0.5,len=3+((rnd()*5)|0);
+    for(let i=0;i<12;i++){const horiz=rnd()<0.5,len=3+((rnd()*5)|0);
       const x=3+((rnd()*(MS-6-len))|0),y=3+((rnd()*(MS-6-len))|0);
       if(x<7&&y<7)continue;
       for(let k=0;k<len;k++){const cx=horiz?x+k:x,cy=horiz?y:y+k;
@@ -387,9 +387,9 @@ function genMaze(seed){
   // pillars: isolated columns in open areas (grid=2) -> open hall feeling, ring stays walkable
   let pillars=0;
   // batched like wall stubs: revert a batch if pillars would seal off >8% of open cells
-  for(let batch=0;batch<8&&pillars<260;batch++){
+  for(let batch=0;batch<8&&pillars<150;batch++){
     const snap=grid.map(r=>r.slice());let added=0;
-    for(let i=0;i<2600&&added<36&&pillars+added<260;i++){const x=2+((rnd()*(MS-4))|0),y=2+((rnd()*(MS-4))|0);
+    for(let i=0;i<2600&&added<24&&pillars+added<150;i++){const x=2+((rnd()*(MS-4))|0),y=2+((rnd()*(MS-4))|0);
       if(x<4&&y<4)continue;
       if(grid[y][x]!==0)continue;
       // pillar only where you can walk around it: cross neighbours open + most of ring open
@@ -438,16 +438,16 @@ function genMaze(seed){
   grid[by][bx]=0; // corridor floor cell, guaranteed open/reachable (dist from spawn)
   exitPos={x:(bx+0.5)*CS,y:(by+0.5)*CS};
   items=[];let guard=0;
-  while(items.length<24&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
+  while(items.length<18&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
     if(grid[y][x]===0&&dist[y][x]>10&&items.every(it=>Math.hypot(it.x/CS-x-.5,it.y/CS-y-.5)>4))items.push({x:(x+.5)*CS,y:(y+.5)*CS,taken:false});}
   guns=[];guard=0; // guns to pick up: 5 bullets each, shoot entities away
-  while(guns.length<12&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
+  while(guns.length<9&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
     if(grid[y][x]===0&&dist[y][x]>8&&guns.every(g=>Math.hypot(g.x/CS-x-.5,g.y/CS-y-.5)>6)
       &&items.every(it=>Math.hypot(it.x/CS-x-.5,it.y/CS-y-.5)>3)
       &&!(Math.abs(x-bx)<=1&&Math.abs(y-by)<=1))guns.push({x:(x+.5)*CS,y:(y+.5)*CS,taken:false});}
   // black liquid pools on the floor (seeded -> same on every phone, no extra sync needed)
   pools=[];poolGrid=Array.from({length:MS},()=>Array(MS).fill(-1));guard=0;
-  while(pools.length<150&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
+  while(pools.length<90&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
     if(grid[y][x]!==0||dist[y][x]<=3||poolGrid[y][x]>=0)continue;
     if(Math.abs(x-bx)<=1&&Math.abs(y-by)<=1)continue; // no black liquid in the exit clearing
     if(items.some(it=>Math.floor(it.x/CS)===x&&Math.floor(it.y/CS)===y))continue;
@@ -1240,7 +1240,7 @@ function update(dt){
   if(!myEscaped)for(const[id,p]of players)if(id!==myId&&p.escaped){
     const d=Math.hypot(p.x-me.x,p.y-me.y);if(d<dEnt){dEnt=d;nearHunter=p;}}
   if(myEscaped)sanity=100;
-  else sanity-=dt*(100/900+(dEnt<8?(8-dEnt)*0.85:0));
+  else sanity-=dt*(100/650+(dEnt<8?(8-dEnt)*0.85:0));
   if(sanity<=0){sanity=100;me.x=SPAWN.x;me.y=SPAWN.y;protectUntil=elapsed+6;toast("理智崩潰…你在入口醒來，理智補滿");}
   heartT-=dt;if(dEnt<11&&heartT<=0){buzz(55,0.16);heartT=0.35+dEnt*0.07;}
   if(AC&&monGain){ // growl/breath/footsteps louder + panned as entity nears
