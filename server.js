@@ -36,9 +36,64 @@ function resolveStatic(urlPath) {
   return null;
 }
 
+// ---------- leaderboard: two boards only (打鬼次數 / 抓人次數), top 5 each ----------
+// Counted by player name. Saved to leaderboard.json next to server.js so it
+// survives restarts on the same disk (a redeploy on an ephemeral host resets it).
+const LB_FILE = process.env.LEADERBOARD_FILE || path.join(__dirname, "leaderboard.json");
+let leaderboard = { ghostHits: {}, catches: {} };
+try {
+  const saved = JSON.parse(fs.readFileSync(LB_FILE, "utf8"));
+  if (saved && typeof saved === "object") {
+    if (saved.ghostHits && typeof saved.ghostHits === "object") leaderboard.ghostHits = saved.ghostHits;
+    if (saved.catches && typeof saved.catches === "object") leaderboard.catches = saved.catches;
+  }
+} catch (e) {}
+let lbSaveTimer = null;
+function saveLeaderboard() {
+  if (lbSaveTimer) return;
+  lbSaveTimer = setTimeout(() => {
+    lbSaveTimer = null;
+    try { fs.writeFileSync(LB_FILE, JSON.stringify(leaderboard)); } catch (e) {}
+  }, 250);
+}
+function addScore(type, name) {
+  if (type !== "ghostHits" && type !== "catches") return false;
+  const n = String(name || "").trim().slice(0, 16);
+  if (!n) return false;
+  leaderboard[type][n] = (leaderboard[type][n] || 0) + 1;
+  saveLeaderboard();
+  return true;
+}
+function top5(board) {
+  return Object.entries(board)
+    .filter(([, c]) => Number.isFinite(c) && c > 0)
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .slice(0, 5);
+}
+function leaderboardJson() {
+  return { ghostHits: top5(leaderboard.ghostHits), catches: top5(leaderboard.catches) };
+}
+
 const server = http.createServer((req, res) => {
   let urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
   if (urlPath === "/health") { res.writeHead(200, { "Content-Type": "text/plain" }); return res.end("ok"); }
+  if (urlPath === "/leaderboard" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    return res.end(JSON.stringify(leaderboardJson()));
+  }
+  if (urlPath === "/leaderboard/score" && req.method === "POST") {
+    // solo mode has no room socket, so the client reports its ghost hits here
+    let body = "";
+    req.on("data", chunk => { body += chunk; if (body.length > 4096) req.destroy(); });
+    req.on("end", () => {
+      let ok = false;
+      try { const m = JSON.parse(body || "{}"); ok = addScore(m.type, m.name); } catch (e) {}
+      res.writeHead(ok ? 200 : 400, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(JSON.stringify(ok ? leaderboardJson() : { error: "bad score" }));
+    });
+    return;
+  }
   if (urlPath === "/") urlPath = "/index.html";
   const file = resolveStatic(urlPath);
   if (!file) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("找不到檔案"); }
@@ -84,9 +139,9 @@ function newCode() {
   return code;
 }
 function rosterOf(room) {
-  return { t: "roster", started: room.started, gameMode: room.gameMode || "normal", ghostId: room.ghostId ?? null, mazeLevel: room.mazeLevel || "mid", infectMode: room.infectMode !== false,
+  return { t: "roster", public: !!room.public, started: room.started, gameMode: room.gameMode || "normal", ghostId: room.ghostId ?? null, mazeLevel: room.mazeLevel || "mid", infectMode: room.infectMode !== false,
     players: [...room.players.entries()].map(([id, p]) =>
-      ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null, escaped: !!p.escaped, done: !!p.done })) };
+      ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null, escaped: !!p.escaped, done: !!p.done, light: p.light !== false, sk: p.sk || 0 })) };
 }
 function broadcast(room, obj, exceptId) {
   const text = JSON.stringify(obj);
@@ -94,11 +149,50 @@ function broadcast(room, obj, exceptId) {
 }
 function sendTo(player, obj) { wsSend(player.socket, JSON.stringify(obj)); }
 
+const PUBLIC_MAX = 8;          // 公開配對一房最多 8 人，滿 2 人後房主按開始按鈕手動開始
+function startRoom(room, exceptId) {
+  if (room.started) return;
+  if (room.matchTimer) { clearTimeout(room.matchTimer); room.matchTimer = null; }
+  if (room.gameMode === "ghost") {
+    if (!room.players.has(room.ghostId)) room.ghostId = room.hostId;
+    if (room.players.has(room.ghostId)) room.players.get(room.ghostId).escaped = true;
+  }
+  room.started = true; room.startAt = Date.now(); room.catchSeen = new Map();
+  broadcast(room, { t: "start", gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel, infectMode: room.infectMode }, exceptId);
+}
+function schedulePublicStart(room) {
+  // 公開配對不再自動開始：滿 2 人後房主畫面出現開始按鈕，由房主手動開始（最多 8 人）
+  if (!room.public || room.started) return;
+  if (room.matchTimer) { clearTimeout(room.matchTimer); room.matchTimer = null; }
+  broadcast(room, { t: room.players.size >= 2 ? "matchReady" : "matchWaiting", players: room.players.size, max: PUBLIC_MAX });
+}
+function makeRoom(isPublic) {
+  const code = newCode();
+  const room = { code, seed: (Math.random() * 1e9) | 0, started: false, public: !!isPublic, matchTimer: null,
+    players: new Map(), nextId: 1, hostId: 0, taken: new Set(), gunsTaken: new Set(), entity: null, winner: null, gameMode: "normal", ghostId: null, mazeLevel: "mid", infectMode: true, catchSeen: new Map() };
+  rooms.set(code, room);
+  return room;
+}
+function addPlayer(conn, room, m, isHost) {
+  const id = isHost ? 0 : room.nextId++;
+  conn.room = room; conn.id = id;
+  const player = { socket: conn.socket, name: String(m.name || (isHost ? "房主" : "玩家")).slice(0, 16),
+    outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6, escaped: false, done: false, light: true, sk: 0 };
+  room.players.set(id, player);
+  sendTo(player, { t: "welcome", id, seed: room.seed, started: room.started, code: room.code, public: !!room.public, host: isHost, gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel, infectMode: room.infectMode });
+  sendTo(player, rosterOf(room));
+  for (const item of room.taken) sendTo(player, { t: "pickup", item });
+  for (const gun of room.gunsTaken) sendTo(player, { t: "gunPickup", gun });
+  if (room.entity) sendTo(player, { t: "ent", x: room.entity.x, y: room.entity.y });
+  if (!isHost) broadcast(room, { t: "hello", id, name: player.name, outfit: player.outfit }, id);
+  return player;
+}
+
 function leaveRoom(conn) {
   const room = conn.room; if (!room) return;
   room.players.delete(conn.id);
   broadcast(room, { t: "leave", id: conn.id });
-  if (room.players.size === 0) { rooms.delete(room.code); }
+  if (room.players.size === 0) { if (room.matchTimer) clearTimeout(room.matchTimer); rooms.delete(room.code); }
   else if (room.started && [...room.players.values()].every(p => p.escaped || p.done)) {
     broadcast(room, { t: "allwin", time: Math.round((Date.now() - (room.startAt || Date.now())) / 1000) });
   }
@@ -108,22 +202,35 @@ function leaveRoom(conn) {
     if (np) sendTo(np, { t: "promote" });
   }
   conn.room = null;
+  if (room.public && !room.started && room.players.size > 0) schedulePublicStart(room);
 }
 
 function handleMessage(conn, m) {
   if (!m || typeof m.t !== "string") return;
   if (m.t === "create") {
     if (conn.room) return;
-    const code = newCode();
-    const room = { code, seed: (Math.random() * 1e9) | 0, started: false,
-      players: new Map(), nextId: 1, hostId: 0, taken: new Set(), gunsTaken: new Set(), entity: null, winner: null, gameMode: "normal", ghostId: null, mazeLevel: "mid", infectMode: true };
-    rooms.set(code, room);
-    conn.room = room; conn.id = 0;
-    room.players.set(0, { socket: conn.socket, name: String(m.name || "房主").slice(0, 16),
-      outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6, escaped: false, done: false });
-    sendTo(room.players.get(0), { t: "welcome", id: 0, seed: room.seed, started: false, code, host: true, gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel, infectMode: room.infectMode });
-    sendTo(room.players.get(0), rosterOf(room));
-    console.log("room created", code);
+    const room = makeRoom(false);
+    addPlayer(conn, room, m, true);
+    console.log("room created", room.code);
+    return;
+  }
+  if (m.t === "publicMatch") {
+    if (conn.room) return;
+    // 找還沒開始、未滿的公開房（人多的優先，湊房比較快）；沒有就開新公開房等陌生人
+    let room = null;
+    for (const r of rooms.values())
+      if (r.public && !r.started && r.players.size > 0 && r.players.size < PUBLIC_MAX &&
+          (!room || r.players.size > room.players.size)) room = r;
+    if (room) {
+      addPlayer(conn, room, m, false);
+      broadcast(room, rosterOf(room), conn.id);
+      console.log("public match join", room.code, "players", room.players.size);
+    } else {
+      room = makeRoom(true);
+      addPlayer(conn, room, m, true);
+      console.log("public room created", room.code);
+    }
+    schedulePublicStart(room);
     return;
   }
   if (m.t === "joinRoom") {
@@ -132,18 +239,9 @@ function handleMessage(conn, m) {
     const room = rooms.get(code);
     if (!room) return wsSend(conn.socket, JSON.stringify({ t: "error", msg: "找不到這個房間代碼，確認代碼打對、房主還在房間裡" }));
     if (room.players.size >= 8) return wsSend(conn.socket, JSON.stringify({ t: "error", msg: "房間滿了（最多 8 人）" }));
-    const id = room.nextId++;
-    conn.room = room; conn.id = id;
-    const player = { socket: conn.socket, name: String(m.name || "玩家").slice(0, 16),
-      outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6, escaped: false, done: false };
-    room.players.set(id, player);
-    sendTo(player, { t: "welcome", id, seed: room.seed, started: room.started, code, host: false, gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel, infectMode: room.infectMode });
-    sendTo(player, rosterOf(room));
-    for (const item of room.taken) sendTo(player, { t: "pickup", item });
-    for (const gun of room.gunsTaken) sendTo(player, { t: "gunPickup", gun });
-    if (room.entity) sendTo(player, { t: "ent", x: room.entity.x, y: room.entity.y });
-    broadcast(room, { t: "hello", id, name: player.name, outfit: player.outfit }, id);
-    console.log("join", code, "id", id, "players", room.players.size);
+    const player = addPlayer(conn, room, m, false);
+    console.log("join", code, "id", conn.id, "players", room.players.size);
+    if (room.public) schedulePublicStart(room);
     return;
   }
   const room = conn.room; if (!room) return;
@@ -158,7 +256,9 @@ function handleMessage(conn, m) {
       me.x = +m.x || 0; me.y = +m.y || 0; me.a = +m.a || 0;
       if (m.e) me.escaped = true;
       if (m.d) me.done = true;
-      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a, e: me.escaped ? 1 : 0, d: me.done ? 1 : 0, pr: m.pr ? 1 : 0, tp: m.tp ? 1 : 0 }, conn.id); // tp: teleport snap (caught / shot), do not slide
+      if (m.lt !== undefined) me.light = !!m.lt; // flashlight on/off: ghosts hide light-off humans on minimap
+      if (Number.isInteger(m.sk)) me.sk = m.sk & 7; // ghost skill state: 1 puddle, 2 phase, 4 dash
+      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a, e: me.escaped ? 1 : 0, d: me.done ? 1 : 0, pr: m.pr ? 1 : 0, tp: m.tp ? 1 : 0, lt: me.light === false ? 0 : 1, sk: me.sk || 0 }, conn.id); // tp: teleport snap (caught / shot), do not slide
       break;
     case "modeSel":
       if (conn.id === room.hostId && !room.started) {
@@ -170,16 +270,18 @@ function handleMessage(conn, m) {
       }
       break;
     case "start":
-      if (conn.id === room.hostId && !room.started) {
+      if (conn.id === room.hostId && !room.started && (!room.public || room.players.size >= 2)) {
         if (m.gameMode) room.gameMode = m.gameMode === "ghost" ? "ghost" : "normal";
         if (Number.isInteger(m.ghostId)) room.ghostId = m.ghostId;
         if (["low","mid","high"].includes(m.mazeLevel)) room.mazeLevel = m.mazeLevel;
         if (typeof m.infectMode === "boolean") room.infectMode = m.infectMode;
-        if (room.gameMode === "ghost" && room.players.has(room.ghostId))
-          room.players.get(room.ghostId).escaped = true; // ghost counts as entity hunter from the start
-        room.started = true; room.startAt = Date.now();
-        broadcast(room, { t: "start", gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel, infectMode: room.infectMode }, conn.id);
+        startRoom(room, conn.id); // 房主自己在本機開始，其他人收到 start
       }
+      break;
+    case "skill":
+      // ghost skill event (dash/puddle/roar/phase/teleport): only entity hunters may use skills
+      if ((me.escaped || conn.id === room.ghostId) && Number.isInteger(m.kind) && m.kind >= 0 && m.kind <= 4)
+        broadcast(room, { t: "skill", id: conn.id, kind: m.kind, x: +m.x || 0, y: +m.y || 0 }, conn.id);
       break;
     case "ent":
       if (conn.id === room.hostId) {
@@ -201,23 +303,40 @@ function handleMessage(conn, m) {
       break;
     case "shot":
       // runner shot a ghost/entity player: target teleports farthest from shooter
-      if (!me.escaped && room.players.has(m.id) && (room.players.get(m.id).escaped || m.id === room.ghostId))
+      if (!me.escaped && room.players.has(m.id) && (room.players.get(m.id).escaped || m.id === room.ghostId)) {
+        addScore("ghostHits", me.name); // 排行榜：打鬼次數
         broadcast(room, { t: "shot", id: m.id, x: +m.x || 0, y: +m.y || 0,
           byName: String(m.byName || "玩家").slice(0, 24) }, conn.id);
+      }
       break;
     case "shootEnt":
       // runner shot the AI entity: host teleports it farthest from the shooter
-      if (!me.escaped)
+      if (!me.escaped) {
+        addScore("ghostHits", me.name); // 排行榜：打鬼次數（打中 AI 實體也算）
         broadcast(room, { t: "shootEnt", x: +m.x || 0, y: +m.y || 0,
           byName: String(m.byName || "玩家").slice(0, 24) }, conn.id);
+      }
       break;
     case "catch":
       // host (AI entity), the ghost, an escaped hunter, or the victim's own touch detection may report a catch.
       // Victim self-report (id === sender, credit) is relayed so the ghost still gets the catch count.
-      if (conn.id === room.hostId || me.escaped || conn.id === room.ghostId || m.id === conn.id)
-        broadcast(room, { t: "catch", id: m.id, by: Number.isInteger(m.by) ? m.by : conn.id,
+      if (conn.id === room.hostId || me.escaped || conn.id === room.ghostId || m.id === conn.id) {
+        // 排行榜：抓人次數。鬼本人與被害者端都可能回報同一次抓人，用 3 秒窗口去重；
+        // AI 實體抓人不算（抓人者必須是鬼／已變實體的玩家）。
+        const byId = Number.isInteger(m.by) ? m.by : conn.id;
+        const catcher = room.players.get(byId), victim = room.players.get(m.id);
+        if (catcher && victim && byId !== m.id && (catcher.escaped || byId === room.ghostId) && !victim.escaped && !victim.done) {
+          const key = byId + ":" + m.id, now = Date.now();
+          if (!room.catchSeen) room.catchSeen = new Map();
+          if (now - (room.catchSeen.get(key) || 0) > 3000) {
+            room.catchSeen.set(key, now);
+            addScore("catches", catcher.name);
+          }
+        }
+        broadcast(room, { t: "catch", id: m.id, by: byId,
           byName: String(m.byName || "實體").slice(0, 24),
           victimName: String(m.victimName || "").slice(0, 24), credit: m.credit ? 1 : 0 }, conn.id);
+      }
       break;
     case "escaped": {
       // infection: ghost mode + infectMode + >2 players -> escapee becomes a ghost; otherwise done (not a hunter)
