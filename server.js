@@ -84,9 +84,9 @@ function newCode() {
   return code;
 }
 function rosterOf(room) {
-  return { t: "roster", started: room.started, gameMode: room.gameMode || "normal", ghostId: room.ghostId ?? null, mazeLevel: room.mazeLevel || "mid",
+  return { t: "roster", started: room.started, gameMode: room.gameMode || "normal", ghostId: room.ghostId ?? null, mazeLevel: room.mazeLevel || "mid", infectMode: room.infectMode !== false,
     players: [...room.players.entries()].map(([id, p]) =>
-      ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null, escaped: !!p.escaped })) };
+      ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null, escaped: !!p.escaped, done: !!p.done })) };
 }
 function broadcast(room, obj, exceptId) {
   const text = JSON.stringify(obj);
@@ -99,7 +99,7 @@ function leaveRoom(conn) {
   room.players.delete(conn.id);
   broadcast(room, { t: "leave", id: conn.id });
   if (room.players.size === 0) { rooms.delete(room.code); }
-  else if (room.started && [...room.players.values()].every(p => p.escaped)) {
+  else if (room.started && [...room.players.values()].every(p => p.escaped || p.done)) {
     broadcast(room, { t: "allwin", time: Math.round((Date.now() - (room.startAt || Date.now())) / 1000) });
   }
   else if (conn.id === room.hostId) { // 房主離開：換下一個玩家當房主（負責實體）
@@ -116,12 +116,12 @@ function handleMessage(conn, m) {
     if (conn.room) return;
     const code = newCode();
     const room = { code, seed: (Math.random() * 1e9) | 0, started: false,
-      players: new Map(), nextId: 1, hostId: 0, taken: new Set(), gunsTaken: new Set(), entity: null, winner: null, gameMode: "normal", ghostId: null, mazeLevel: "mid" };
+      players: new Map(), nextId: 1, hostId: 0, taken: new Set(), gunsTaken: new Set(), entity: null, winner: null, gameMode: "normal", ghostId: null, mazeLevel: "mid", infectMode: true };
     rooms.set(code, room);
     conn.room = room; conn.id = 0;
     room.players.set(0, { socket: conn.socket, name: String(m.name || "房主").slice(0, 16),
-      outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6, escaped: false });
-    sendTo(room.players.get(0), { t: "welcome", id: 0, seed: room.seed, started: false, code, host: true, gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel });
+      outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6, escaped: false, done: false });
+    sendTo(room.players.get(0), { t: "welcome", id: 0, seed: room.seed, started: false, code, host: true, gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel, infectMode: room.infectMode });
     sendTo(room.players.get(0), rosterOf(room));
     console.log("room created", code);
     return;
@@ -135,9 +135,9 @@ function handleMessage(conn, m) {
     const id = room.nextId++;
     conn.room = room; conn.id = id;
     const player = { socket: conn.socket, name: String(m.name || "玩家").slice(0, 16),
-      outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6, escaped: false };
+      outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6, escaped: false, done: false };
     room.players.set(id, player);
-    sendTo(player, { t: "welcome", id, seed: room.seed, started: room.started, code, host: false, gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel });
+    sendTo(player, { t: "welcome", id, seed: room.seed, started: room.started, code, host: false, gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel, infectMode: room.infectMode });
     sendTo(player, rosterOf(room));
     for (const item of room.taken) sendTo(player, { t: "pickup", item });
     for (const gun of room.gunsTaken) sendTo(player, { t: "gunPickup", gun });
@@ -157,14 +157,16 @@ function handleMessage(conn, m) {
     case "pos":
       me.x = +m.x || 0; me.y = +m.y || 0; me.a = +m.a || 0;
       if (m.e) me.escaped = true;
-      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a, e: me.escaped ? 1 : 0, pr: m.pr ? 1 : 0 }, conn.id);
+      if (m.d) me.done = true;
+      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a, e: me.escaped ? 1 : 0, d: me.done ? 1 : 0, pr: m.pr ? 1 : 0 }, conn.id);
       break;
     case "modeSel":
       if (conn.id === room.hostId && !room.started) {
         room.gameMode = m.gameMode === "ghost" ? "ghost" : "normal";
         room.ghostId = Number.isInteger(m.ghostId) ? m.ghostId : null;
         if (["low","mid","high"].includes(m.mazeLevel)) room.mazeLevel = m.mazeLevel;
-        broadcast(room, { t: "modeSel", gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel }, conn.id);
+        if (typeof m.infectMode === "boolean") room.infectMode = m.infectMode;
+        broadcast(room, { t: "modeSel", gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel, infectMode: room.infectMode }, conn.id);
       }
       break;
     case "start":
@@ -172,10 +174,11 @@ function handleMessage(conn, m) {
         if (m.gameMode) room.gameMode = m.gameMode === "ghost" ? "ghost" : "normal";
         if (Number.isInteger(m.ghostId)) room.ghostId = m.ghostId;
         if (["low","mid","high"].includes(m.mazeLevel)) room.mazeLevel = m.mazeLevel;
+        if (typeof m.infectMode === "boolean") room.infectMode = m.infectMode;
         if (room.gameMode === "ghost" && room.players.has(room.ghostId))
           room.players.get(room.ghostId).escaped = true; // ghost counts as entity hunter from the start
         room.started = true; room.startAt = Date.now();
-        broadcast(room, { t: "start", gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel }, conn.id);
+        broadcast(room, { t: "start", gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel, infectMode: room.infectMode }, conn.id);
       }
       break;
     case "ent":
@@ -214,15 +217,15 @@ function handleMessage(conn, m) {
         broadcast(room, { t: "catch", id: m.id, by: conn.id, byName: String(m.byName || "實體").slice(0, 24) }, conn.id);
       break;
     case "escaped": {
-      // escaping turns you into an entity hunter; game ends only when ALL escaped
-      me.escaped = true;
-      broadcast(room, { t: "escaped", id: conn.id, name: me.name, time: m.time }, conn.id);
-      if ([...room.players.values()].every(p => p.escaped))
+      // infection: ghost mode + infectMode + >2 players -> escapee becomes a ghost; otherwise done (not a hunter)
+      if (m.done) me.done = true; else me.escaped = true;
+      broadcast(room, { t: "escaped", id: conn.id, name: me.name, time: m.time, done: me.done ? 1 : 0 }, conn.id);
+      if ([...room.players.values()].every(p => p.escaped || p.done))
         broadcast(room, { t: "allwin", time: Math.round((Date.now() - (room.startAt || Date.now())) / 1000) });
       break;
     }
     case "allwin":
-      if ([...room.players.values()].every(p => p.escaped))
+      if ([...room.players.values()].every(p => p.escaped || p.done))
         broadcast(room, { t: "allwin", time: m.time }, conn.id);
       break;
     case "win": // legacy client: treat as escaped, does not end the game alone
