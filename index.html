@@ -548,6 +548,9 @@ button,input{font-family:inherit}
  #outfitStage{order:-1;grid-column:1/-1}
  #outfitPreview{height:min(calc(var(--appH)*.30),calc(100% - 52px));max-height:calc(100% - 52px)}
  .outfitCol{height:100%}}
+/* v5.1 human outfit: color only, no decoration selection */
+.outfitWrap.humanOnly{grid-template-columns:minmax(0,23%) minmax(0,1fr)}
+@media (max-aspect-ratio:1/1){.outfitWrap.humanOnly{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <canvas id="game" width="480" height="270"></canvas>
 <div id="vig"></div>
@@ -581,7 +584,7 @@ button,input{font-family:inherit}
   <div class="small" id="menuMsg"></div>
   </div><div id="menuScrollHint">滑動選擇 ↓</div></div>
   <button id="howBtn" type="button"><span class="howQ">?</span><span class="menuTxt"><span class="menuMain">How to play</span><span class="menuSub" id="howSub">操作與生存指南</span></span><span class="menuChev">›</span></button>
-  <div id="versionTag">網頁版 v5.0</div>
+  <div id="versionTag">網頁版 v5.1</div>
 </div>
 
 
@@ -590,11 +593,11 @@ button,input{font-family:inherit}
   <div id="outfitHead"><div><h1>OUTFIT <b id="outfitTitleTxt">服裝</b></h1>
     <div class="sub" id="outfitSub">LEVEL 0 // 進入後室前先調整裝備 · 朋友會看到你的服裝</div></div>
     <div id="skinTabs"><button id="humanSkinTab">人的皮膚</button><button id="ghostSkinTab">鬼的皮膚</button></div></div>
-  <div class="outfitWrap">
+  <div class="outfitWrap humanOnly" id="outfitWrap">
     <div class="outfitCol"><h3 id="outfitLeftTitle">服裝顏色</h3><div id="colorRow"></div><div id="ghostSkinRow" class="hidden"></div></div>
     <div id="outfitStage"><canvas id="outfitPreview" width="228" height="576"></canvas>
       <div id="outfitPlatform"></div><div id="outfitTag">防護服 · 狀態：磨損</div></div>
-    <div class="outfitCol"><h3 id="outfitRightTitle">身上裝飾</h3><div id="decoRow"></div><div id="ghostSkinInfo" class="small hidden"></div></div>
+    <div class="outfitCol hidden" id="outfitRightCol"><h3 id="outfitRightTitle">鬼皮膚說明</h3><div id="ghostSkinInfo" class="small"></div></div>
   </div>
   <button id="outfitBack">裝備完成，回首頁</button>
 </div>
@@ -1103,7 +1106,7 @@ let myOutfit={c:0,ghost:0,deco:{backpack:1,badge:0,lamp:1,gloves:1,boots:1,belt:
 try{const saved=JSON.parse(localStorage.getItem("backrooms-outfit")||"null");
   if(saved&&typeof saved.c==="number")myOutfit={c:Math.max(0,Math.min(OUTFIT_COLORS.length-1,saved.c|0)),
     ghost:Math.max(0,Math.min(4,(saved.ghost|0)||0)),
-    deco:Object.assign({},myOutfit.deco,saved.deco||{})};}catch(e){}
+    deco:Object.assign({},myOutfit.deco)};}catch(e){}
 function saveOutfit(){try{localStorage.setItem("backrooms-outfit",JSON.stringify(myOutfit));}catch(e){}}
 const outfitKey=o=>o?o.c+"|"+OUTFIT_DECOS.map(d=>o.deco&&o.deco[d.key]?1:0).join(""):"0|10111";
 const outfitTexCache={};
@@ -1463,22 +1466,17 @@ function refreshOutfitUI(){
   $("ghostSkinTab").onclick=()=>{outfitTab="ghost";refreshOutfitUI();};
   const human=outfitTab==="human";
   $("outfitLeftTitle").textContent=t(human?"outfitColor":"ghostSkin");
-  $("outfitRightTitle").textContent=t(human?"decorations":"ghostSkinInfoTitle");
+  $("outfitRightTitle").textContent=t("ghostSkinInfoTitle");
+  $("outfitWrap").classList.toggle("humanOnly",human);
+  $("outfitRightCol").classList.toggle("hidden",human);
   $("colorRow").classList.toggle("hidden",!human);
   $("ghostSkinRow").classList.toggle("hidden",human);
-  $("decoRow").classList.toggle("hidden",!human);
-  $("ghostSkinInfo").classList.toggle("hidden",human);
   if(human){
     $("colorRow").innerHTML=OUTFIT_COLORS.map((c,i)=>
       '<button class="swatch'+(myOutfit.c===i?" sel":"")+'" data-c="'+i+'" title="'+t(c.name)+
       '" style="background:linear-gradient(145deg,rgb('+c.rgb.join(",")+'),rgba(0,0,0,.45))"><span>'+t(c.name)+'</span></button>').join("");
-    $("decoRow").innerHTML=OUTFIT_DECOS.map(d=>
-      '<button class="decoBtn'+(myOutfit.deco[d.key]?" on":"")+'" data-k="'+d.key+'">'+d.icon+
-      '<span>'+t(d.name)+'</span><small>'+t(myOutfit.deco[d.key]?"equipped":"notEquipped")+'</small></button>').join("");
     document.querySelectorAll("#colorRow .swatch").forEach(b=>b.onclick=()=>{
       myOutfit.c=+b.dataset.c;saveOutfit();refreshOutfitUI();});
-    document.querySelectorAll("#decoRow .decoBtn").forEach(b=>b.onclick=()=>{
-      const k=b.dataset.k;myOutfit.deco[k]=myOutfit.deco[k]?0:1;saveOutfit();refreshOutfitUI();});
     const tag=$("outfitTag");
     if(tag)tag.textContent=t("suitWorn",{color:t(OUTFIT_COLORS[myOutfit.c].name)});
   }else{
