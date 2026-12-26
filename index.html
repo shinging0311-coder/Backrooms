@@ -576,6 +576,18 @@ button,input{font-family:inherit}
 #skillBtn .skillImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;z-index:0;pointer-events:none}
 #skillBtn .actName{margin-top:55%;font-size:12px;text-shadow:0 1px 3px #000,0 0 7px #000}
 #skillBtn .actState{text-shadow:0 1px 3px #000,0 0 7px #000}
+
+/* v5.8 human outfit: wider color column, big 3-column swatches filling the column height, names fully readable */
+.outfitWrap.humanOnly{grid-template-columns:minmax(250px,34%) minmax(0,1fr)}
+.outfitWrap.humanOnly>.outfitCol:first-child{display:flex;flex-direction:column;overflow:hidden}
+.outfitWrap.humanOnly>.outfitCol:first-child h3{flex:none;font-size:clamp(13px,calc(var(--appH)*.042),17px);padding-bottom:calc(var(--appH)*.014)}
+.outfitWrap.humanOnly #colorRow{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ grid-template-rows:repeat(4,minmax(0,1fr));gap:calc(var(--appH)*.018)}
+.outfitWrap.humanOnly .swatch{width:100%;height:100%;min-height:0;aspect-ratio:auto}
+.outfitWrap.humanOnly .swatch span{font-size:clamp(11px,calc(var(--appH)*.038),15px);line-height:1.3;
+ letter-spacing:1px;padding:3px 1px;white-space:nowrap;overflow:hidden}
+@media (max-aspect-ratio:1/1){
+ .outfitWrap.humanOnly{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <canvas id="game" width="480" height="270"></canvas>
 <div id="vig"></div>
@@ -609,7 +621,7 @@ button,input{font-family:inherit}
   <div class="small" id="menuMsg"></div>
   </div><div id="menuScrollHint">滑動選擇 ↓</div></div>
   <button id="howBtn" type="button"><span class="howQ">?</span><span class="menuTxt"><span class="menuMain">How to play</span><span class="menuSub" id="howSub">操作與生存指南</span></span><span class="menuChev">›</span></button>
-  <div id="versionTag">網頁版 v5.6</div>
+  <div id="versionTag">網頁版 v5.8</div>
 </div>
 
 
@@ -668,7 +680,7 @@ button,input{font-family:inherit}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const WEB_VERSION="v5.7"; // single source: menu tag is set from here, never hard-code elsewhere
+const WEB_VERSION="v5.8"; // single source: menu tag is set from here, never hard-code elsewhere
 // ---------- i18n: 繁體中文 / English / 日本語 (saved locally) ----------
 let LANG="zh";try{const _l=localStorage.getItem("backrooms-lang");if(_l==="en"||_l==="ja"||_l==="zh")LANG=_l;}catch(e){}
 const I18N={
@@ -755,7 +767,7 @@ youMap:"あなた",exitMap:"出口",poolSlow:"黒い液体が足に絡み、移�
 objYouGhost:"あなたが鬼：迷路の人を捕まえろ",objHunter:"脱出して{hunter}になった：迷路の人を捕まえろ",objDone:"脱出済み。他の人を待ってください",objFindAvoid:"出口を探し、鬼を避けろ",objRemaining:" · 残り {n} 人 · {time}",
 gunLabel:"銃",exitLabel:"出口",playerGhostName:"{name}（鬼）",playerEscapedName:"{name}（脱出済み）",
 skill0:"ダッシュ",desc0:"3秒間大幅に加速",skill1:"粘液",desc1:"床の粘液になる：移動できるが捕まえられない。再度押して復帰、復帰後クールダウン5秒",skill2:"咆哮",desc2:"近くの人の速度が4秒間低下",skill3:"壁抜け",desc3:"4秒間壁を通って移動",skill4:"転送",desc4:"一番近い人の近くへ転送",story0:"最初に迷い込んだ人。笑顔はもう外せない。",story1:"黒い液体から這い出たもの。体そのものが液体。",story2:"その咆哮を聞いた者は、もう何も聞こえなくなる。",story3:"壁を通ってさまよう白い影。どこから来たか誰も知らない。",story4:"天井の狩人。一瞬で背後に現れる。",
-color0:"黄色",color1:"オレンジ",color2:"青色",color3:"白色",color4:"黒色",color5:"赤色",color6:"緑色",color7:"紫色",
+color0:"黄色",color1:"オレンジ",color2:"青色",color3:"白色",color4:"黒色",color5:"赤色",color6:"緑色",color7:"紫色",color8:"ピンク",color9:"水色",color10:"茶色",color11:"灰色",
 deco_backpack:"リュック",deco_badge:"バッジ",deco_lamp:"ヘッドランプ",deco_gloves:"手袋",deco_boots:"ブーツ",deco_belt:"ベルト",deco_stripes:"反射ストライプ",deco_pads:"膝パッド",
 howTitle:"How to play",howBack:"ホームへ",
 howBody:"<h3>目標</h3><p>黄色い迷路で緑の出口を見つけて脱出してください。全員脱出するまで終わりません。脱出した人は実体（鬼）になり、迷路に残った人を追います。</p><h3>操作</h3><p>左スティックで移動、右側をドラッグして視点、「ダッシュ」を押すと速く走れます。右上の丸いミニマップは近くだけ表示し、タップで全体地図が開きます。</p><h3>懐中電灯</h3><p>オン：遠くが見えますが、鬼のミニマップに映ります。オフ：道がほとんど見えませんが、鬼のミニマップに映りません（近づくと画面では見え、触れると捕まります）。</p><h3>アイテム</h3><p>アーモンド水で正気度回復。正気度ゼロや捕まったときはスタート地点に戻り全回復。銃は5発で、実体に当てると一番遠くへ転送されます。床の黒い液体は足を遅くするので避けてください。</p><h3>出口ヒント</h3><p>ミニマップは近くだけ表示し、開くと全体の道が見えます。出口ヒント開始後は全体地図で赤い点が15秒ごとに光ります。</p><h3>モード</h3><p>公開マッチは知らない人と自動で組まれます（最大8人、2人以上でホストが開始）。部屋を作ると友達用のコードがもらえます。鬼ごっこモードではホストが開始時の鬼を1人選び、鬼は速く走ります。感染モードがオンで3人以上のとき、脱出者も鬼になります。</p><h3>鬼スキル</h3><p>鬼ごとにスキルとクールダウンが違います：Smily ダッシュ（15秒）、Slug 床の粘液（復帰後5秒）、Screamer 咆哮で減速（25秒）、Wanderer 壁抜け（20秒）、Crawler 人の近くへ転送（30秒）。服装画面で人のスキンと鬼のスキンを選べます。</p>"}};
