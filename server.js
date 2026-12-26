@@ -141,7 +141,7 @@ function newCode() {
 function rosterOf(room) {
   return { t: "roster", public: !!room.public, started: room.started, gameMode: room.gameMode || "normal", ghostId: room.ghostId ?? null, mazeLevel: room.mazeLevel || "mid", infectMode: room.infectMode !== false,
     players: [...room.players.entries()].map(([id, p]) =>
-      ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null, escaped: !!p.escaped, done: !!p.done, light: p.light !== false, sk: p.sk || 0 })) };
+      ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null, escaped: !!p.escaped, done: !!p.done, light: p.light !== false, sk: p.sk || 0, gun: !!p.gun })) };
 }
 function broadcast(room, obj, exceptId) {
   const text = JSON.stringify(obj);
@@ -258,7 +258,8 @@ function handleMessage(conn, m) {
       if (m.d) me.done = true;
       if (m.lt !== undefined) me.light = !!m.lt; // flashlight on/off: ghosts hide light-off humans on minimap
       if (Number.isInteger(m.sk)) me.sk = m.sk & 7; // ghost skill state: 1 puddle, 2 phase, 4 dash
-      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a, e: me.escaped ? 1 : 0, d: me.done ? 1 : 0, pr: m.pr ? 1 : 0, tp: m.tp ? 1 : 0, lt: me.light === false ? 0 : 1, sk: me.sk || 0 }, conn.id); // tp: teleport snap (caught / shot), do not slide
+      me.gun = !!m.gn; // holding a gun: others see the gun pose
+      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a, e: me.escaped ? 1 : 0, d: me.done ? 1 : 0, pr: m.pr ? 1 : 0, tp: m.tp ? 1 : 0, lt: me.light === false ? 0 : 1, sk: me.sk || 0, gn: me.gun ? 1 : 0 }, conn.id); // tp: teleport snap (caught / shot), do not slide
       break;
     case "modeSel":
       if (conn.id === room.hostId && !room.started) {
