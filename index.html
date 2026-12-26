@@ -17,6 +17,11 @@ button:disabled{opacity:.45}
 #ipShow{font-size:30px;color:#fff2b0;background:#0008;padding:8px 20px;border-radius:10px;border:1px dashed #c9ae3a;margin:8px}
 .small{font-size:13px;color:#b8a868;line-height:1.7;max-width:560px}
 #players{font-size:17px;line-height:1.9;margin:10px}
+#modeRow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#modeRow button{min-width:0;width:auto;padding:8px 16px;font-size:15px;opacity:.55}
+#modeRow button.on{opacity:1;background:#7a1a12;border-color:#ff5a3a;color:#ffe0d6}
+#players .pick{cursor:pointer;padding:2px 14px;border-radius:8px}
+#players .pick.ghost{background:rgba(122,26,18,.55);color:#ffb3a0;font-weight:bold}
 #hud{position:absolute;inset:0;pointer-events:none;z-index:5;display:none}
 .bar{position:absolute;left:14px;width:170px;height:14px;background:#000a;border:1px solid #c9ae3a;border-radius:7px;overflow:hidden}
 .bar i{display:block;height:100%}
@@ -295,10 +300,10 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-ac
   <button id="joinBtn">加入房間</button>
   <button id="outfitBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M8 3 L3 7 L6 11 L8 9.5 V21 H16 V9.5 L18 11 L21 7 L16 3 Q12 6 8 3 Z"/></svg>服裝</button>
   <button id="soloBtn">單人玩（不用連線）</button>
-  <div class="small">iOS 與 Android 都用瀏覽器開這個網址：開房間的人把房間代碼給朋友，朋友輸入代碼加入，不用同一個 Wi-Fi。建議橫向遊玩。別踩黑色液體，會變慢。逃出去的人會變成實體回來抓人，直到所有人都逃出去才結束。點右上小地圖可放大看自己在哪裡。地圖裡有槍可撿，每把 5 發子彈，射中實體會把牠傳送到離你最遠的地方。</div>
+  <div class="small">iOS 與 Android 都用瀏覽器開這個網址：開房間的人把房間代碼給朋友，朋友輸入代碼加入，不用同一個 Wi-Fi。建議橫向遊玩。別踩黑色液體，會變慢。逃出去的人會變成實體回來抓人，直到所有人都逃出去才結束。第一個玩家變成實體後，原本的實體就會消失。點右上小地圖可放大看自己在哪裡。地圖裡有 16 把槍可撿，每把 5 發子彈，射中實體會把牠傳送到離你最遠的地方。房間裡可選鬼抓人模式：房主選一個人開局直接當鬼抓人，人類小地圖直接顯示路線、看得到鬼。</div>
   <div class="small" id="menuMsg"></div>
   <div class="warn"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 L22 20 H2 Z"/><path d="M12 10 V15"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg>含閃爍燈光 · 建議戴耳機</div>
-  <div id="versionTag">網頁版 v1.6</div>
+  <div id="versionTag">網頁版 v1.9</div>
 </div>
 
 
@@ -318,6 +323,8 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-ac
 <div class="panel hidden" id="lobby">
   <h1 style="font-size:30px">房間</h1>
   <div id="ipWrap"><div class="sub">把這個房間代碼給朋友，朋友開同一個網址輸入代碼加入：</div><div id="ipShow">-</div></div>
+  <div id="modeRow"><button id="modeNormalBtn">一般模式</button><button id="modeGhostBtn">鬼抓人模式</button></div>
+  <div class="small" id="ghostHint"></div>
   <div id="players"></div>
   <button id="startBtn">開始遊戲</button>
   <button id="leaveBtn">離開房間</button>
@@ -441,9 +448,9 @@ function genMaze(seed){
   while(items.length<18&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
     if(grid[y][x]===0&&dist[y][x]>10&&items.every(it=>Math.hypot(it.x/CS-x-.5,it.y/CS-y-.5)>4))items.push({x:(x+.5)*CS,y:(y+.5)*CS,taken:false});}
   guns=[];guard=0; // guns to pick up: 5 bullets each, shoot entities away
-  while(guns.length<9&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
-    if(grid[y][x]===0&&dist[y][x]>8&&guns.every(g=>Math.hypot(g.x/CS-x-.5,g.y/CS-y-.5)>6)
-      &&items.every(it=>Math.hypot(it.x/CS-x-.5,it.y/CS-y-.5)>3)
+  while(guns.length<16&&guard++<60000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
+    if(grid[y][x]===0&&dist[y][x]>8&&guns.every(g=>Math.hypot(g.x/CS-x-.5,g.y/CS-y-.5)>4.5)
+      &&items.every(it=>Math.hypot(it.x/CS-x-.5,it.y/CS-y-.5)>2.5)
       &&!(Math.abs(x-bx)<=1&&Math.abs(y-by)<=1))guns.push({x:(x+.5)*CS,y:(y+.5)*CS,taken:false});}
   // black liquid pools on the floor (seeded -> same on every phone, no extra sync needed)
   pools=[];poolGrid=Array.from({length:MS},()=>Array(MS).fill(-1));guard=0;
@@ -487,6 +494,17 @@ function unstuck(p){ if(!solid(p.x,p.y))return;
     const gx=Math.floor(p.x/CS)+dx,gy=Math.floor(p.y/CS)+dy;
     if(gx>0&&gy>0&&gx<MS&&gy<MS&&grid[gy][gx]===0){p.x=(gx+0.5)*CS;p.y=(gy+0.5)*CS;return;}}
   p.x=SPAWN.x;p.y=SPAWN.y;}
+function nearestOpenCenter(x,y,avoidZones){ // nearest open corridor cell centre (never inside/against a wall)
+  const cx=Math.max(1,Math.min(MS-2,Math.floor(x/CS))),cy=Math.max(1,Math.min(MS-2,Math.floor(y/CS)));
+  const d=bfsDist(cx,cy);let best=1e9,bx=-1,by=-1;
+  for(let gy=1;gy<MS-1;gy++)for(let gx=1;gx<MS-1;gx++){
+    if(grid[gy][gx]!==0||d[gy][gx]<0||d[gy][gx]>=best)continue;
+    const px=(gx+0.5)*CS,py=(gy+0.5)*CS;
+    if(blocked(px,py,0.22))continue; // centre must have full clearance
+    if(avoidZones&&(Math.hypot(px-exitPos.x,py-exitPos.y)<6.4||Math.hypot(px-SPAWN.x,py-SPAWN.y)<4.4))continue;
+    best=d[gy][gx];bx=gx;by=gy;}
+  if(bx<0)return{x:SPAWN.x,y:SPAWN.y};
+  return{x:(bx+0.5)*CS,y:(by+0.5)*CS};}
 function poolAt(x,y){const gx=Math.floor(x/CS),gy=Math.floor(y/CS);
   if(gx<0||gy<0||gx>=MS||gy>=MS||!poolGrid.length)return null;
   const i=poolGrid[gy][gx];if(i<0)return null;const q=pools[i];
@@ -880,6 +898,9 @@ let sanity=100,stamina=100,startTime=0,elapsed=0,flicker=1,flickT=0,exitHintMin=
 let statCaught=0,statCatch=0,statAlmond=0;
 let ammo=0,mapBig=false; // picked-up gun bullets (5 per gun, gone when empty) / enlarged minimap // settlement stats: times caught / catches made as entity / almond water pickups
 let myEscaped=false,escapeTime=0,protectUntil=0,hunterCd=0; // escaped -> become entity hunter; game ends only when ALL escaped
+let gameMode="normal",ghostId=null; // ghost mode: host picks one player to be the entity from the start
+let aiGone=false; // once the FIRST player escapes and becomes an entity, the original AI entity disappears for the rest of the game
+function refreshAiGone(){if(gameMode==="ghost")aiGone=true;if(!aiGone&&(myEscaped||[...players.values()].some(p=>p.escaped))){aiGone=true;entity.path=[];entity.pi=0;entity._target=null;}return aiGone;}
 let joyVec={x:0,y:0},sprinting=false,keys={};
 
 function toast(msg){const t=$("toast");t.textContent=msg;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,2600);}
@@ -895,42 +916,53 @@ function connectWS(firstMsg,onFail){
   ws.onerror=()=>{if(!opened)onFail("連不上伺服器，請確認網址是部署後的 https 網址");};
   ws.onclose=()=>{if(mode!=="menu"&&mode!=="ended"){alert("跟伺服器的連線斷了");location.reload();}};
 }
-function rosterMsg(){return{t:"roster",started:started,players:[...players.entries()].map(([id,p])=>({id:id,name:p.name,x:p.x,y:p.y,a:p.a,outfit:p.outfit||null,escaped:!!p.escaped}))};}
+function rosterMsg(){return{t:"roster",started:started,gameMode:gameMode,ghostId:ghostId,players:[...players.entries()].map(([id,p])=>({id:id,name:p.name,x:p.x,y:p.y,a:p.a,outfit:p.outfit||null,escaped:!!p.escaped}))};}
 
 window.onNetStatus=function(s){};
 window.onNet=function(str){
   let m;try{m=JSON.parse(str);}catch(e){return;}
-  if(m.t==="welcome"){myId=m.id;seed=m.seed;started=!!m.started;roomCode=m.code||roomCode;isHost=!!m.host;$("ipShow").textContent=roomCode;
+  if(m.t==="welcome"){myId=m.id;seed=m.seed;started=!!m.started;if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;roomCode=m.code||roomCode;isHost=!!m.host;$("ipShow").textContent=roomCode;
     players.set(myId,{name:myName,x:SPAWN.x,y:SPAWN.y,a:0.6,tx:SPAWN.x,ty:SPAWN.y,ta:0.6,outfit:myOutfit});
     send({t:"hello",id:myId,name:myName,outfit:myOutfit});
     showLobby(isHost);
     if(started)beginGame();
   }
   else if(m.t==="join"){if(isHost){items.forEach((it,i)=>{if(it.taken)send({t:"pickup",item:i});});guns.forEach((g,i)=>{if(g.taken)send({t:"gunPickup",gun:i});});send(rosterMsg());send({t:"hello",id:0,name:myName,outfit:myOutfit});refreshLobby();}}
-  else if(m.t==="hello"){const p=players.get(m.id)||{x:SPAWN.x,y:SPAWN.y,a:0.6,tx:SPAWN.x,ty:SPAWN.y,ta:0.6};p.name=m.name;if(m.outfit)p.outfit=m.outfit;if(m.escaped)p.escaped=true;players.set(m.id,p);refreshLobby();}
-  else if(m.t==="roster"){for(const q of m.players){const p=players.get(q.id)||{};Object.assign(p,{name:q.name,x:q.x,y:q.y,a:q.a,tx:q.x,ty:q.y,ta:q.a,outfit:q.outfit||p.outfit,escaped:!!q.escaped});players.set(q.id,p);}refreshLobby();}
+  else if(m.t==="hello"){const p=players.get(m.id)||{x:SPAWN.x,y:SPAWN.y,a:0.6,tx:SPAWN.x,ty:SPAWN.y,ta:0.6};p.name=m.name;if(m.outfit)p.outfit=m.outfit;if(m.escaped)p.escaped=true;players.set(m.id,p);refreshAiGone();refreshLobby();}
+  else if(m.t==="modeSel"){gameMode=m.gameMode||"normal";ghostId=(m.ghostId===undefined?null:m.ghostId);refreshLobby();}
+  else if(m.t==="roster"){if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;for(const q of m.players){const p=players.get(q.id)||{};Object.assign(p,{name:q.name,x:q.x,y:q.y,a:q.a,tx:q.x,ty:q.y,ta:q.a,outfit:q.outfit||p.outfit,escaped:!!q.escaped});players.set(q.id,p);}refreshAiGone();refreshLobby();}
   else if(m.t==="leave"){const p=players.get(m.id);players.delete(m.id);if(p&&mode==="playing")toast(p.name+" 離開了");refreshLobby();checkAllEscaped();}
-  else if(m.t==="start"){if(!started){started=true;beginGame();}}
+  else if(m.t==="start"){if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;if(!started){started=true;beginGame();}}
   else if(m.t==="pos"){const p=players.get(m.id);if(p){p.tx=m.x;p.ty=m.y;p.ta=m.a;if(m.e)p.escaped=true;p.prot=!!m.pr;}
-    else players.set(m.id,{name:"玩家"+m.id,x:m.x,y:m.y,a:m.a,tx:m.x,ty:m.y,ta:m.a,escaped:!!m.e,prot:!!m.pr});}
-  else if(m.t==="ent"){if(!isHost){entity.tx=m.x;entity.ty=m.y;}}
+    else players.set(m.id,{name:"玩家"+m.id,x:m.x,y:m.y,a:m.a,tx:m.x,ty:m.y,ta:m.a,escaped:!!m.e,prot:!!m.pr});refreshAiGone();}
+  else if(m.t==="ent"){if(!isHost&&!refreshAiGone()){entity.tx=m.x;entity.ty=m.y;}}
   else if(m.t==="pickup"){const it=items[m.item];if(it)it.taken=true;}
   else if(m.t==="gunPickup"){const g=guns[m.gun];if(g)g.taken=true;}
   else if(m.t==="shot"){if(m.id===myId&&myEscaped){const f=farthestFrom(m.x,m.y);me.x=f.x;me.y=f.y;hunterCd=elapsed+4;toast("你被槍打中了！傳送到離玩家最遠的地方");buzz(90,0.5);}}
-  else if(m.t==="shootEnt"){if(isHost)teleportEntityFar(m.x,m.y);toast("實體被槍打中，傳送到最遠處了");}
+  else if(m.t==="shootEnt"){if(!refreshAiGone()){if(isHost)teleportEntityFar(m.x,m.y);toast("實體被槍打中，傳送到最遠處了");}}
   else if(m.t==="catch"){if(m.id===myId)onCaught(m.byName);}
-  else if(m.t==="escaped"){const p=players.get(m.id);if(p)p.escaped=true;
-      if(m.id!==myId)toast((m.name||"有人")+" 逃出去了，變成實體回來抓人了！");
+  else if(m.t==="escaped"){const firstHunter=!aiGone&&!myEscaped&&![...players.values()].some(p=>p.escaped);const p=players.get(m.id);if(p)p.escaped=true;refreshAiGone();
+      if(m.id!==myId)toast((m.name||"有人")+" 逃出去了，變成實體回來抓人了！"+(firstHunter?"原本的實體消失了！":""));
       checkAllEscaped();}
     else if(m.t==="allwin"){endGameAll(m.time);}
-    else if(m.t==="win"){const p=players.get(m.id);if(p)p.escaped=true;checkAllEscaped();} // legacy: one escape no longer ends game
+    else if(m.t==="win"){const p=players.get(m.id);if(p)p.escaped=true;refreshAiGone();checkAllEscaped();} // legacy: one escape no longer ends game
   else if(m.t==="promote"){isHost=true;if(mode==="lobby")showLobby(true);else toast("房主離開了，現在由你負責實體");}
   else if(m.t==="error"){$("menuMsg").textContent=m.msg||"出錯了";$("joinBtn").disabled=false;$("hostBtn").disabled=false;if(ws)try{ws.close();}catch(e){}ws=null;}
 };
 function refreshLobby(){
+  if(gameMode==="ghost"&&(ghostId===null||!players.has(ghostId)))ghostId=isHost?myId:(players.size?Math.min(...players.keys()):null);
+  $("modeNormalBtn").classList.toggle("on",gameMode!=="ghost");
+  $("modeGhostBtn").classList.toggle("on",gameMode==="ghost");
+  $("modeNormalBtn").disabled=!isHost;$("modeGhostBtn").disabled=!isHost;
+  $("ghostHint").textContent=gameMode==="ghost"?(isHost?"鬼抓人模式：點下面名字選誰當鬼，鬼開局直接抓人，人類小地圖直接顯示路線、看得到鬼。":"鬼抓人模式：房主選一個人當鬼，鬼開局直接抓人。"):"";
   $("players").innerHTML=[...players.entries()].map(([id,p])=>
-    "<div>"+(id===0?"[主機] ":"")+escapeHtml(p.name||("玩家"+id))+(id===myId?"（你）":"")+"</div>").join("");
+    '<div class="pick'+(gameMode==="ghost"&&id===ghostId?" ghost":"")+'" data-id="'+id+'">'+(id===0?"[主機] ":"")+escapeHtml(p.name||("玩家"+id))+(id===myId?"（你）":"")+(gameMode==="ghost"&&id===ghostId?"（鬼）":"")+"</div>").join("");
+  if(isHost&&gameMode==="ghost")document.querySelectorAll("#players .pick").forEach(el=>el.onclick=()=>{
+    ghostId=+el.dataset.id;send({t:"modeSel",gameMode:gameMode,ghostId:ghostId});refreshLobby();});
 }
+function setGameMode(m){if(!isHost)return;gameMode=m;
+  if(gameMode==="ghost"&&(ghostId===null||!players.has(ghostId)))ghostId=myId;
+  send({t:"modeSel",gameMode:gameMode,ghostId:ghostId});refreshLobby();}
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function showLobby(host){
@@ -960,20 +992,27 @@ $("soloBtn").onclick=()=>{
 };
 $("outfitBtn").onclick=()=>{$("menu").classList.add("hidden");$("outfitPanel").classList.remove("hidden");refreshOutfitUI();};
 $("outfitBack").onclick=()=>{$("outfitPanel").classList.add("hidden");$("menu").classList.remove("hidden");};
-$("startBtn").onclick=()=>{started=true;send({t:"start"});beginGame();};
+$("modeNormalBtn").onclick=()=>setGameMode("normal");
+$("modeGhostBtn").onclick=()=>setGameMode("ghost");
+$("startBtn").onclick=()=>{if(gameMode==="ghost"&&players.size<2){$("lobbyMsg").textContent="鬼抓人模式至少要 2 個人，一個當鬼、其他人逃。";return;}started=true;send({t:"start",gameMode:gameMode,ghostId:ghostId});beginGame();};
 $("leaveBtn").onclick=()=>{try{if(ws)ws.close();}catch(e){}location.reload();};
 $("againBtn").onclick=()=>{try{if(ws)ws.close();}catch(e){}location.reload();};
 
 function beginGame(){
   genMaze(seed);
-  me={x:SPAWN.x,y:SPAWN.y,a:0.25};sanity=100;myEscaped=false;escapeTime=0;protectUntil=0;hunterCd=0;exitHintMin=-1;statCaught=0;statCatch=0;statAlmond=0;ammo=0;mapBig=false;$("minimap").classList.remove("big");$("minimap").width=260;$("minimap").height=260;updateShootBtn();
-  for(const p of players.values()){p.escaped=false;p.prot=false;p.walkPhase=0;}joyVec={x:0,y:0};sprinting=false;lastT=performance.now();stamina=100;elapsed=0;startTime=performance.now();
+  me={x:SPAWN.x,y:SPAWN.y,a:0.25};sanity=100;myEscaped=false;aiGone=(gameMode==="ghost");escapeTime=0;protectUntil=0;hunterCd=0;exitHintMin=-1;statCaught=0;statCatch=0;statAlmond=0;ammo=0;mapBig=false;$("minimap").classList.remove("big");$("minimap").width=260;$("minimap").height=260;updateShootBtn();
+  for(const[id,p]of players){p.escaped=(gameMode==="ghost"&&id===ghostId);p.prot=false;p.walkPhase=0;}joyVec={x:0,y:0};sprinting=false;lastT=performance.now();stamina=100;elapsed=0;startTime=performance.now();
   entity={x:exitPos.x,y:SPAWN.y,path:[],pi:0,repath:0,tx:exitPos.x,ty:SPAWN.y};
   if(solid(entity.x,entity.y)){entity.x=exitPos.x;entity.y=exitPos.y;entity.tx=entity.x;entity.ty=entity.y;}
   mode="playing";
   $("menu").classList.add("hidden");$("lobby").classList.add("hidden");$("endPanel").classList.add("hidden");$("outfitPanel").classList.add("hidden");
   $("hud").style.display="block";
-  toast("左手搖桿移動，右手拖曳轉視角。點右上小地圖可放大。");
+  if(gameMode==="ghost"&&myId===ghostId){myEscaped=true;const hs=nearestOpenCenter(exitPos.x,exitPos.y,true);
+    me.x=hs.x;me.y=hs.y;me.a=Math.atan2(SPAWN.y-me.y,SPAWN.x-me.x);
+    toast("你是鬼！去抓還在迷宮的人，別讓他們逃出去。");}
+  else if(gameMode==="ghost"){const gp=players.get(ghostId);
+    toast((gp?gp.name:"有人")+" 是鬼！逃到出口，小地圖看得到鬼的位置。");}
+  else toast("左手搖桿移動，右手拖曳轉視角。點右上小地圖可放大。");
   initAudio();
 }
 function remainingCount(){let n=0;for(const[id,p]of players)if(!(id===myId?myEscaped:p.escaped))n++;return n;}
@@ -981,18 +1020,20 @@ function checkAllEscaped(){
   if(mode!=="playing"||!players.size)return;
   if(remainingCount()===0){const t=Math.round(elapsed);send({t:"allwin",time:t});endGameAll(t);}}
 function becomeEscaped(){
-  if(myEscaped)return;myEscaped=true;escapeTime=Math.round(elapsed);sanity=100;stamina=100;ammo=0;updateShootBtn();
+  if(myEscaped)return;const firstHunter=!aiGone&&![...players.values()].some(p=>p.escaped);myEscaped=true;refreshAiGone();escapeTime=Math.round(elapsed);sanity=100;stamina=100;ammo=0;updateShootBtn();
   const self=players.get(myId);if(self)self.escaped=true;
   send({t:"escaped",id:myId,name:myName,time:escapeTime});
   if(remainingCount()===0){checkAllEscaped();return;}
-  toast("你逃出去了！你變成實體，回去抓還在迷宮的人。");
+  const hs=nearestOpenCenter(exitPos.x,exitPos.y,true); // respawn as entity on open corridor, never stuck in a wall
+  me.x=hs.x;me.y=hs.y;me.a=Math.atan2(SPAWN.y-me.y,SPAWN.x-me.x);
+  toast("你逃出去了！你變成實體，回去抓還在迷宮的人。"+(firstHunter?"原本的實體消失了！":""));
   buzz(140,0.6);}
 function endGameAll(time){
   if(mode==="ended")return;mode="ended";joyEnd();
   $("hud").style.display="none";$("endPanel").classList.remove("hidden");
   $("endTitle").textContent="所有人都逃出去了";
   $("statCaught").textContent=statCaught;$("statCatch").textContent=statCatch;$("statAlmond").textContent=statAlmond;
-  $("endText").textContent="全員逃出！總共用了 "+(time||Math.round(elapsed))+" 秒。"+(escapeTime?"你 "+escapeTime+" 秒逃出，之後變成實體抓人。":"");
+  $("endText").textContent="全員逃出！總共用了 "+(time||Math.round(elapsed))+" 秒。"+(gameMode==="ghost"&&myId===ghostId?"你是鬼，抓到人 "+statCatch+" 次。":escapeTime?"你 "+escapeTime+" 秒逃出，之後變成實體抓人。":"");
   try{if(ws)ws.close();}catch(e){}
 }
 function onCaught(byName){
@@ -1143,10 +1184,11 @@ function farthestFrom(x,y){ // open cell farthest (by corridor distance) from a 
   let best=-1,bx=1,by=1;
   for(let cy=1;cy<MS-1;cy++)for(let cx=1;cx<MS-1;cx++){
     if(grid[cy][cx]!==0||d[cy][cx]<=best)continue;
-    if(Math.hypot((cx+0.5)*CS-exitPos.x,(cy+0.5)*CS-exitPos.y)<2*CS)continue; // not camping the exit door
+    if(Math.hypot((cx+0.5)*CS-exitPos.x,(cy+0.5)*CS-exitPos.y)<6.4)continue; // not camping the exit door
+    if(Math.hypot((cx+0.5)*CS-SPAWN.x,(cy+0.5)*CS-SPAWN.y)<4.4)continue; // nor the spawn point
     best=d[cy][cx];bx=cx;by=cy;}
   return{x:(bx+0.5)*CS,y:(by+0.5)*CS};}
-function teleportEntityFar(x,y){const f=farthestFrom(x,y);
+function teleportEntityFar(x,y){if(refreshAiGone())return;const f=farthestFrom(x,y);
   entity.x=f.x;entity.y=f.y;entity.tx=f.x;entity.ty=f.y;entity.path=[];entity.pi=0;entity.repath=0;
   send({t:"ent",x:+entity.x.toFixed(2),y:+entity.y.toFixed(2)});}
 function lineOfSight(x1,y1,x2,y2){const dist=Math.hypot(x2-x1,y2-y1),steps=Math.max(1,Math.ceil(dist/0.08));
@@ -1154,7 +1196,7 @@ function lineOfSight(x1,y1,x2,y2){const dist=Math.hypot(x2-x1,y2-y1),steps=Math.
 function shoot(){
   if(mode!=="playing"||myEscaped||ammo<=0)return;
   ammo--;updateShootBtn();buzz(150,0.10);buzz(58,0.28); // gunshot crack + thump
-  const cands=[{kind:"ai",x:entity.x,y:entity.y}];
+  const cands=refreshAiGone()?[]:[{kind:"ai",x:entity.x,y:entity.y}]; // original entity is gone once a player-hunter exists
   for(const[id,p]of players)if(id!==myId&&p.escaped)cands.push({kind:"hunter",id:id,x:p.x,y:p.y,name:p.name});
   let best=null,bestScore=1e9;
   for(const c of cands){
@@ -1182,7 +1224,7 @@ function drawMinimap(){
   if(elapsed-_mmT<0.12)return;_mmT=elapsed;
   const mm=$("minimap");if(!mm)return;const g=mm.getContext("2d"),S=mm.width,pad=10,span=MS*CS;
   g.clearRect(0,0,S,S);
-  const showRoute=elapsed>=180||mapBig; // enlarged map always shows route + where you are
+  const showRoute=gameMode==="ghost"||elapsed>=180||mapBig; // ghost mode: route map shown from the start, no 3-minute wait // enlarged map always shows route + where you are
   mm.classList.toggle("route",showRoute&&!mapBig);
   const k=S/260;
   if(showRoute&&grid.length){ // 3:00+ reveal route map: bright corridors, dark walls, pillars grey
@@ -1201,7 +1243,7 @@ function drawMinimap(){
     g.beginPath();g.arc(px(p.x),py(p.y),(p.escaped?7:6)*k,0,7);
     g.fillStyle=p.escaped?"#16060a":"rgb("+col.rgb.join(",")+")";g.fill();
     g.lineWidth=2;g.strokeStyle=p.escaped?"#ff2a2a":"#000";g.stroke();
-    g.fillStyle=p.escaped?"#ff8a8a":"#fff2b0";g.fillText(String(p.name||"").slice(0,4)+(p.escaped?"（實體）":""),px(p.x),py(p.y)-10*k);}
+    g.fillStyle=p.escaped?"#ff8a8a":"#fff2b0";g.fillText(String(p.name||"").slice(0,4)+(gameMode==="ghost"&&id===ghostId?"（鬼）":p.escaped?"（實體）":""),px(p.x),py(p.y)-10*k);}
   // self: arrow pointing facing direction
   const sx=px(me.x),sy=py(me.y);
   g.save();g.translate(sx,sy);g.rotate(me.a);
@@ -1210,7 +1252,7 @@ function drawMinimap(){
   g.beginPath();g.arc(sx,sy,13*k,0,7);g.strokeStyle="rgba(255,255,255,.75)";g.lineWidth=2*k;g.stroke();
   g.fillStyle="#ffffff";g.fillText("你",sx,sy-16*k);
   // exit hint: not out within 3 minutes -> red dot flashes on the minimap for 3s every 15s, marking the exit
-  if(!myEscaped&&elapsed>=180&&((elapsed-180)%15)<3){
+  if(!myEscaped&&elapsed>=(gameMode==="ghost"?0:180)&&((elapsed-(gameMode==="ghost"?0:180))%15)<3){
     const ex=px(exitPos.x),ey=py(exitPos.y),pulse=0.5+0.5*Math.sin(elapsed*10);
     g.beginPath();g.arc(ex,ey,(10+7*pulse)*k,0,7);g.strokeStyle="rgba(255,42,42,"+(0.35+0.55*pulse)+")";g.lineWidth=3;g.stroke();
     g.beginPath();g.arc(ex,ey,6*k,0,7);g.fillStyle="#ff2a2a";g.fill();g.lineWidth=2;g.strokeStyle="#fff";g.stroke();
@@ -1231,11 +1273,11 @@ function update(dt){
   const m=Math.hypot(fwd,str);if(m>0.05){const s=speed*Math.min(1,m)/m;
     const vx=(Math.cos(me.a)*fwd-Math.sin(me.a)*str)*s,vy=(Math.sin(me.a)*fwd+Math.cos(me.a)*str)*s;
     movePlayer(me,vx,vy,dt);}
-  if(myEscaped){ // hunters cannot camp the exit door or the spawn point
-    for(const zone of [{x:exitPos.x,y:exitPos.y,r:6},{x:SPAWN.x,y:SPAWN.y,r:4}]){
-      const dx=me.x-zone.x,dy=me.y-zone.y,d=Math.hypot(dx,dy);
-      if(d<zone.r&&d>0.001){me.x=zone.x+dx/d*zone.r;me.y=zone.y+dy/d*zone.r;unstuck(me);}}}
-  let dEnt=Math.hypot(entity.x-me.x,entity.y-me.y);
+  if(myEscaped){ // hunters cannot camp the exit door or the spawn point (relocate along corridors, never push through walls)
+    if(Math.hypot(me.x-exitPos.x,me.y-exitPos.y)<6||Math.hypot(me.x-SPAWN.x,me.y-SPAWN.y)<4){
+      const s=nearestOpenCenter(me.x,me.y,true);me.x=s.x;me.y=s.y;}}
+  if(blocked(me.x,me.y,0.22)){const s=nearestOpenCenter(me.x,me.y,myEscaped);me.x=s.x;me.y=s.y;} // embedded in a wall -> nearest open corridor
+  let dEnt=refreshAiGone()?1e9:Math.hypot(entity.x-me.x,entity.y-me.y); // vanished AI entity: no sanity drain / heartbeat / growl
   let nearHunter=null;
   if(!myEscaped)for(const[id,p]of players)if(id!==myId&&p.escaped){
     const d=Math.hypot(p.x-me.x,p.y-me.y);if(d<dEnt){dEnt=d;nearHunter=p;}}
@@ -1245,7 +1287,7 @@ function update(dt){
   heartT-=dt;if(dEnt<11&&heartT<=0){buzz(55,0.16);heartT=0.35+dEnt*0.07;}
   if(AC&&monGain){ // growl/breath/footsteps louder + panned as entity nears
     const prox=Math.max(0,1-dEnt/20),vol=prox*prox;
-    const srcEnt=nearHunter||entity;const rel=Math.atan2(srcEnt.y-me.y,srcEnt.x-me.x)-me.a;
+    const srcEnt=nearHunter||(aiGone?me:entity);const rel=Math.atan2(srcEnt.y-me.y,srcEnt.x-me.x)-me.a;
     const pan=Math.sin(rel);
     monGain.gain.setTargetAtTime(vol*0.5,AC.currentTime,0.15);
     if(monPan)monPan.pan.setTargetAtTime(Math.max(-1,Math.min(1,pan)),AC.currentTime,0.1);
@@ -1274,7 +1316,7 @@ function update(dt){
         send({t:"catch",id:id,by:myId,byName:myName+"（實體）"});
         statCatch++;toast("你抓到 "+(p.name||"玩家")+" 了！他回出生點繼續逃");
         hunterCd=elapsed+4;buzz(120,0.35);break;}}}
-  if(isHost){
+  if(isHost&&!refreshAiGone()){ // original AI entity stops moving/catching once the first player becomes an entity
     entity.repath-=dt;
     let target=entity._target||{x:me.x,y:me.y,id:myId}; // must live outside repath block: wp movement below reads it every frame
     if(entity.repath<=0){entity.repath=0.6;
@@ -1289,8 +1331,7 @@ function update(dt){
     const wp=entity.path[entity.pi];
     if(wp){const tx=(wp[0]+0.5)*CS,ty=(wp[1]+0.5)*CS,dx=tx-entity.x,dy=ty-entity.y,d=Math.hypot(dx,dy);
       if(d<0.08)entity.pi++;else{const dTgt=Math.hypot(target.x-entity.x,target.y-entity.y);
-        const anyHunter=myEscaped||[...players.values()].some(p=>p.escaped);
-        const eSpeed=(3.7+(dTgt<9?(9-dTgt)/9*0.8:0))*(anyHunter?0.5:1); // AI slows once player-hunters exist, balance
+        const eSpeed=3.7+(dTgt<9?(9-dTgt)/9*0.8:0);
         entity.x+=dx/d*eSpeed*dt;entity.y+=dy/d*eSpeed*dt;}}
     const checkCatch=(x,y,id)=>{if(Math.hypot(x-entity.x,y-entity.y)<0.7){
       if(id===myId)onCaught("實體");else send({t:"catch",id:id,byName:"實體"});
@@ -1299,7 +1340,7 @@ function update(dt){
     if(!myEscaped&&elapsed>=protectUntil)checkCatch(me.x,me.y,myId);
     for(const[id,p]of players)if(id!==myId&&!p.escaped&&!p.prot)checkCatch(p.x,p.y,id);
     entT-=dt;if(entT<=0){entT=0.12;send({t:"ent",x:+entity.x.toFixed(2),y:+entity.y.toFixed(2)});}
-  }else if(entity.tx!==undefined){
+  }else if(!refreshAiGone()&&entity.tx!==undefined){
     entity.x+=(entity.tx-entity.x)*Math.min(1,dt*8);
     entity.y+=(entity.ty-entity.y)*Math.min(1,dt*8);
   }
@@ -1313,10 +1354,10 @@ function update(dt){
   posT-=dt;if(posT<=0){posT=0.1;send({t:"pos",id:myId,x:+me.x.toFixed(2),y:+me.y.toFixed(2),a:+me.a.toFixed(2),e:myEscaped?1:0,pr:elapsed<protectUntil?1:0});}
   $("sanBar").firstElementChild.style.width=sanity+"%";
   $("staBar").firstElementChild.style.width=stamina+"%";
-  if(!myEscaped&&elapsed>=180&&Math.floor((elapsed-180)/15)>exitHintMin){exitHintMin=Math.floor((elapsed-180)/15);
+  if(!myEscaped&&elapsed>=(gameMode==="ghost"?0:180)&&Math.floor((elapsed-(gameMode==="ghost"?0:180))/15)>exitHintMin){exitHintMin=Math.floor((elapsed-(gameMode==="ghost"?0:180))/15);
     toast("出口提示：看右上小地圖的紅點");buzz(880,0.18);}
   drawMinimap();
-  $("obj").textContent=(myEscaped?"你已逃出，變成實體：去抓還在迷宮的人":"找到出口")+
+  $("obj").textContent=(gameMode==="ghost"&&myId===ghostId?"你是鬼：去抓還在迷宮的人":myEscaped?"你已逃出，變成實體：去抓還在迷宮的人":gameMode==="ghost"?"找到出口，躲開鬼":"找到出口")+
       " · 還剩 "+remainingCount()+" 人未逃出 · "+Math.floor(elapsed/60)+":"+String(Math.floor(elapsed%60)).padStart(2,"0");
 }
 
@@ -1380,7 +1421,7 @@ function render(){
   for(const[id,p]of players)if(id!==myId){
     if(p.escaped)sprites.push({x:p.x,y:p.y,tex:entitySpriteTex||entityTex,scale:1.32,lift:0,name:(p.name||"玩家")+"（實體）",aspect:!!entitySpriteTex,bob:2,walk:1,walkPh:p.walkPhase||0,walkSpd:p.walkSpeed||0,hunter:1});
     else{const otex=outfitTexFor(p.outfit);sprites.push({x:p.x,y:p.y,tex:otex||texFor(id),scale:0.94,lift:0,name:p.name,aspect:!!otex,bob:1});}}
-  sprites.push({x:entity.x,y:entity.y,tex:entitySpriteTex||entityTex,scale:1.32,lift:0,aspect:!!entitySpriteTex,bob:2,walk:1});
+  if(mode!=="playing"||!refreshAiGone())sprites.push({x:entity.x,y:entity.y,tex:entitySpriteTex||entityTex,scale:1.32,lift:0,aspect:!!entitySpriteTex,bob:2,walk:1}); // original entity vanishes in game after first player-hunter
   for(const s of sprites)s.d=Math.hypot(s.x-me.x,s.y-me.y);
   sprites.sort((a,b)=>b.d-a.d);
   const invDet=1/(plX*dirY-dirX*plY);
