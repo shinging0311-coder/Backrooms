@@ -588,6 +588,19 @@ button,input{font-family:inherit}
  letter-spacing:1px;padding:3px 1px;white-space:nowrap;overflow:hidden}
 @media (max-aspect-ratio:1/1){
  .outfitWrap.humanOnly{grid-template-columns:minmax(0,1fr)}}
+
+/* v5.9 human outfit: title + color column flush left, tabs clear of title, character toward center and bigger */
+#outfitPanel{justify-items:stretch}
+#outfitHead{left:auto;right:auto;width:100%;max-width:none;margin:0;justify-content:space-between}
+#outfitHead>div:first-child{flex:1 1 auto;min-width:0;text-align:left}
+#outfitHead h1,#outfitHead .sub{text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#skinTabs{flex:0 1 min(380px,40vw);margin:0 0 0 auto}
+.outfitWrap.humanOnly{width:100%;max-width:none;margin:0;justify-self:stretch}
+.outfitWrap.humanOnly #outfitStage{align-items:center;justify-content:center;padding-right:min(18vw,180px)}
+.outfitWrap.humanOnly #outfitPreview{height:min(calc(var(--appH)*.66),calc(100% - 40px));max-height:calc(100% - 40px)}
+@media (max-aspect-ratio:1/1){
+ .outfitWrap.humanOnly #outfitStage{padding-right:0}
+ .outfitWrap.humanOnly #outfitPreview{height:min(calc(var(--appH)*.34),calc(100% - 44px));max-height:calc(100% - 44px)}}
 </style></head><body>
 <canvas id="game" width="480" height="270"></canvas>
 <div id="vig"></div>
@@ -621,7 +634,7 @@ button,input{font-family:inherit}
   <div class="small" id="menuMsg"></div>
   </div><div id="menuScrollHint">滑動選擇 ↓</div></div>
   <button id="howBtn" type="button"><span class="howQ">?</span><span class="menuTxt"><span class="menuMain">How to play</span><span class="menuSub" id="howSub">操作與生存指南</span></span><span class="menuChev">›</span></button>
-  <div id="versionTag">網頁版 v5.8</div>
+  <div id="versionTag">網頁版 v5.9</div>
 </div>
 
 
@@ -680,7 +693,7 @@ button,input{font-family:inherit}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const WEB_VERSION="v5.8"; // single source: menu tag is set from here, never hard-code elsewhere
+const WEB_VERSION="v5.9"; // single source: menu tag is set from here, never hard-code elsewhere
 // ---------- i18n: 繁體中文 / English / 日本語 (saved locally) ----------
 let LANG="zh";try{const _l=localStorage.getItem("backrooms-lang");if(_l==="en"||_l==="ja"||_l==="zh")LANG=_l;}catch(e){}
 const I18N={
