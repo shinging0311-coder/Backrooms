@@ -288,7 +288,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-ac
   <div class="small">iOS 與 Android 都用瀏覽器開這個網址：開房間的人把房間代碼給朋友，朋友輸入代碼加入，不用同一個 Wi-Fi。建議橫向遊玩。別踩黑色液體，會變慢。逃出去的人會變成實體回來抓人，直到所有人都逃出去才結束。</div>
   <div class="small" id="menuMsg"></div>
   <div class="warn"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 L22 20 H2 Z"/><path d="M12 10 V15"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg>含閃爍燈光 · 建議戴耳機</div>
-  <div id="versionTag">網頁版 v1.2</div>
+  <div id="versionTag">網頁版 v1.3</div>
 </div>
 
 
@@ -389,6 +389,9 @@ function genMaze(seed){
   const dist=bfsDist(1,1);let best=0,bx=MS-2,by=MS-2;
   for(let y=1;y<MS-1;y++)for(let x=1;x<MS-1;x++)if(dist[y][x]>best){best=dist[y][x];bx=x;by=y;}
   exitPos={x:(bx+0.5)*CS,y:(by+0.5)*CS};
+  // exit clearing: 3x3 open room around the door so pillars/wall stubs can never hide or block it
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const cx=bx+dx,cy=by+dy;
+    if(cx>0&&cy>0&&cx<MS-1&&cy<MS-1)grid[cy][cx]=0;}
   items=[];let guard=0;
   while(items.length<24&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
     if(grid[y][x]===0&&dist[y][x]>10&&items.every(it=>Math.hypot(it.x/CS-x-.5,it.y/CS-y-.5)>4))items.push({x:(x+.5)*CS,y:(y+.5)*CS,taken:false});}
@@ -396,7 +399,7 @@ function genMaze(seed){
   pools=[];poolGrid=Array.from({length:MS},()=>Array(MS).fill(-1));guard=0;
   while(pools.length<150&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
     if(grid[y][x]!==0||dist[y][x]<=3||poolGrid[y][x]>=0)continue;
-    if(x===bx&&y===by)continue;
+    if(Math.abs(x-bx)<=1&&Math.abs(y-by)<=1)continue; // no black liquid in the exit clearing
     if(items.some(it=>Math.floor(it.x/CS)===x&&Math.floor(it.y/CS)===y))continue;
     const pool={x:(x+0.5+(rnd()-0.5)*0.3)*CS,y:(y+0.5+(rnd()-0.5)*0.3)*CS,
       rx:(0.30+rnd()*0.16)*CS,ry:(0.24+rnd()*0.14)*CS,rot:rnd()*Math.PI};
@@ -523,8 +526,14 @@ const entityTex=makeTex(64,160,(u,v,x,y)=>{const cx=Math.abs(u-0.5);
 const bottleTex=makeTex(32,64,(u,v)=>{const cx=Math.abs(u-0.5);
   if(v<0.12&&cx<0.12)return[240,240,235];
   if(cx<0.30&&v>=0.12){if(v>0.4&&v<0.68)return[250,248,240];return[214,196,150];}return[0,0,0,0];});
-const exitTex=makeTex(64,128,(u,v)=>{if(u<0.08||u>0.92||v<0.04)return[70,60,40];
-  const glow=0.75+0.25*Math.sin(v*20);return[255*glow,250*glow,210*glow];});
+const exitTex=makeTex(64,128,(u,v)=>{ // glowing exit door: green EXIT band + bright doorway, unlike the yellow wallpaper
+  if(v<0.14){const letter=u>0.18&&u<0.82&&((u*16|0)%2===0)&&v>0.04&&v<0.11;return letter?[240,255,240]:[18,165,72];}
+  if(u<0.07||u>0.93||v>0.97)return[36,92,54];
+  const glow=0.9+0.1*Math.sin(v*24);return[255*glow,255*glow,232*glow];});
+const exitBeamTex=makeTex(64,128,(u,v,x,y)=>{const c=Math.abs(u-0.5); // light column above the exit, visible far down a corridor
+  if(c<0.045)return[195,255,208];
+  if(c<0.10&&(x+y)%2===0)return[115,232,148]; // dithered edge reads as translucent light
+  return[0,0,0,0];});
 const COLORS=[[70,120,220],[220,80,70],[80,200,110],[200,120,230],[240,170,50],[80,210,210],[240,110,180],[170,220,80]];
 const personTexCache={};
 const texFor=id=>personTexCache[id]||(personTexCache[id]=personTex(COLORS[id%COLORS.length]));
@@ -809,7 +818,7 @@ let me={x:SPAWN.x,y:SPAWN.y,a:0.6};
 let players=new Map();
 let entity={x:exitPos.x,y:SPAWN.y,path:[],pi:0,repath:0,tx:exitPos.x,ty:SPAWN.y};
 let entAnim={phase:0,speed:0,px:null,py:null}; // walk-cycle phase/speed for entity animation
-let sanity=100,stamina=100,startTime=0,elapsed=0,flicker=1,flickT=0;
+let sanity=100,stamina=100,startTime=0,elapsed=0,flicker=1,flickT=0,exitHintMin=0;
 let myEscaped=false,escapeTime=0,protectUntil=0,hunterCd=0; // escaped -> become entity hunter; game ends only when ALL escaped
 let joyVec={x:0,y:0},sprinting=false,keys={};
 
@@ -894,7 +903,7 @@ $("againBtn").onclick=()=>{try{if(ws)ws.close();}catch(e){}location.reload();};
 
 function beginGame(){
   genMaze(seed);
-  me={x:SPAWN.x,y:SPAWN.y,a:0.25};sanity=100;myEscaped=false;escapeTime=0;protectUntil=0;hunterCd=0;
+  me={x:SPAWN.x,y:SPAWN.y,a:0.25};sanity=100;myEscaped=false;escapeTime=0;protectUntil=0;hunterCd=0;exitHintMin=0;
   for(const p of players.values()){p.escaped=false;p.prot=false;p.walkPhase=0;}joyVec={x:0,y:0};sprinting=false;lastT=performance.now();stamina=100;elapsed=0;startTime=performance.now();
   entity={x:exitPos.x,y:SPAWN.y,path:[],pi:0,repath:0,tx:exitPos.x,ty:SPAWN.y};
   if(solid(entity.x,entity.y)){entity.x=exitPos.x;entity.y=exitPos.y;entity.tx=entity.x;entity.ty=entity.y;}
@@ -924,10 +933,10 @@ function endGameAll(time){
 }
 function onCaught(byName){
   if(myEscaped||mode!=="playing")return;
-  sanity-=40;toast((byName||"實體")+" 抓到你了！理智 -40，回出生點繼續逃");
+  sanity=100;toast((byName||"實體")+" 抓到你了！回出生點，理智補滿，繼續逃"); // back at spawn: sanity refills fully
   me.x=SPAWN.x;me.y=SPAWN.y;me.a=0.25;buzz(180,0.4);
   protectUntil=elapsed+6; // spawn protection so hunters cannot chain-catch
-  if(sanity<=0){sanity=50;toast("理智崩潰…你在入口醒來");}
+  if(sanity<=0){sanity=100;toast("理智崩潰…你在入口醒來，理智補滿");}
 }
 
 let AC=null,humGain=null,monGain=null,monPan=null,breathGain=null,growlOsc=null,noiseBuf=null,stepT=0,stepSide=1;
@@ -1049,7 +1058,7 @@ addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 addEventListener("blur",()=>{keys={};joyEnd();lookId=null;lookLast=null;sprintOff();});
 
 
-// minimap (top-right): only players' relative positions -- no walls, no route, no exit, no entity
+// minimap (top-right): players' relative positions only -- no walls/route/entity; exit red dot flashes once a minute after 3:00 if still inside
 let _mmT=0;
 function drawMinimap(){
   if(elapsed-_mmT<0.12)return;_mmT=elapsed;
@@ -1071,6 +1080,12 @@ function drawMinimap(){
   g.beginPath();g.moveTo(10,0);g.lineTo(-7,-6);g.lineTo(-4,0);g.lineTo(-7,6);g.closePath();
   g.fillStyle=myEscaped?"#ff2a2a":"#ffffff";g.fill();g.lineWidth=2;g.strokeStyle="#000";g.stroke();g.restore();
   g.fillStyle="#ffffff";g.fillText("你",sx,sy-13);
+  // exit hint: not out within 3 minutes -> red dot flashes on the minimap for 3s every minute, marking the exit
+  if(!myEscaped&&elapsed>=180&&(elapsed%60)<3){
+    const ex=px(exitPos.x),ey=py(exitPos.y),pulse=0.5+0.5*Math.sin(elapsed*10);
+    g.beginPath();g.arc(ex,ey,10+7*pulse,0,7);g.strokeStyle="rgba(255,42,42,"+(0.35+0.55*pulse)+")";g.lineWidth=3;g.stroke();
+    g.beginPath();g.arc(ex,ey,6,0,7);g.fillStyle="#ff2a2a";g.fill();g.lineWidth=2;g.strokeStyle="#fff";g.stroke();
+    g.fillStyle="#ff6a6a";g.fillText("出口",ex,ey-16);}
 }
 let lastT=performance.now(),posT=0,entT=0;
 function update(dt){
@@ -1097,7 +1112,7 @@ function update(dt){
     const d=Math.hypot(p.x-me.x,p.y-me.y);if(d<dEnt){dEnt=d;nearHunter=p;}}
   if(myEscaped)sanity=100;
   else sanity-=dt*(100/900+(dEnt<8?(8-dEnt)*0.85:0));
-  if(sanity<=0){sanity=50;me.x=SPAWN.x;me.y=SPAWN.y;protectUntil=elapsed+6;toast("理智崩潰…你在入口醒來");}
+  if(sanity<=0){sanity=100;me.x=SPAWN.x;me.y=SPAWN.y;protectUntil=elapsed+6;toast("理智崩潰…你在入口醒來，理智補滿");}
   heartT-=dt;if(dEnt<11&&heartT<=0){buzz(55,0.16);heartT=0.35+dEnt*0.07;}
   if(AC&&monGain){ // growl/breath/footsteps louder + panned as entity nears
     const prox=Math.max(0,1-dEnt/20),vol=prox*prox;
@@ -1115,7 +1130,7 @@ function update(dt){
   items.forEach((it,i)=>{if(!myEscaped&&!it.taken&&Math.hypot(it.x-me.x,it.y-me.y)<0.65){
     it.taken=true;sanity=Math.min(100,sanity+35);toast("杏仁水！理智 +35");buzz(660,0.15);
     send({t:"pickup",item:i});}});
-  if(!myEscaped&&Math.hypot(exitPos.x-me.x,exitPos.y-me.y)<0.9){becomeEscaped();if(mode!=="playing")return;}
+  if(!myEscaped&&Math.hypot(exitPos.x-me.x,exitPos.y-me.y)<1.15){becomeEscaped();if(mode!=="playing")return;}
   for(const[id,p]of players){if(id===myId)continue;
     const ox=p.x,oy=p.y;
     p.x+=(p.tx-p.x)*Math.min(1,dt*10);p.y+=(p.ty-p.y)*Math.min(1,dt*10);p.a=p.ta;
@@ -1166,6 +1181,8 @@ function update(dt){
   posT-=dt;if(posT<=0){posT=0.1;send({t:"pos",id:myId,x:+me.x.toFixed(2),y:+me.y.toFixed(2),a:+me.a.toFixed(2),e:myEscaped?1:0,pr:elapsed<protectUntil?1:0});}
   $("sanBar").firstElementChild.style.width=sanity+"%";
   $("staBar").firstElementChild.style.width=stamina+"%";
+  if(!myEscaped&&elapsed>=180&&Math.floor(elapsed/60)>exitHintMin){exitHintMin=Math.floor(elapsed/60);
+    toast("出口提示：看右上小地圖的紅點");buzz(880,0.18);}
   drawMinimap();
   $("obj").textContent=(myEscaped?"你已逃出，變成實體：去抓還在迷宮的人":"找到出口")+
       " · 還剩 "+remainingCount()+" 人未逃出 · "+Math.floor(elapsed/60)+":"+String(Math.floor(elapsed%60)).padStart(2,"0");
@@ -1225,7 +1242,8 @@ function render(){
   }
   const sprites=[];
   items.forEach(it=>{if(!it.taken)sprites.push({x:it.x,y:it.y,tex:bottleTex,scale:0.42,lift:0.28});});
-  sprites.push({x:exitPos.x,y:exitPos.y,tex:exitTex,scale:1.35,lift:0});
+  sprites.push({x:exitPos.x,y:exitPos.y,tex:exitBeamTex,scale:2.7,lift:0.85,glow:1});
+  sprites.push({x:exitPos.x,y:exitPos.y,tex:exitTex,scale:1.5,lift:0,glow:1,name:"出口",exitLabel:1});
   for(const[id,p]of players)if(id!==myId){
     if(p.escaped)sprites.push({x:p.x,y:p.y,tex:entitySpriteTex||entityTex,scale:1.32,lift:0,name:(p.name||"玩家")+"（實體）",aspect:!!entitySpriteTex,bob:2,walk:1,walkPh:p.walkPhase||0,walkSpd:p.walkSpeed||0,hunter:1});
     else{const otex=outfitTexFor(p.outfit);sprites.push({x:p.x,y:p.y,tex:otex||texFor(id),scale:0.94,lift:0,name:p.name,aspect:!!otex,bob:1});}}
@@ -1253,7 +1271,10 @@ function render(){
     }
     const yBot=horizon+size/2-(s.lift||0)*H/ty+bobPx,yTop=yBot-size;
     const x0=Math.max(0,Math.floor(screenX-wdt/2)),x1=Math.min(W-1,Math.ceil(screenX+wdt/2));
-    const fog=Math.max(0.03,Math.pow(Math.max(0,1-ty/15),1.5))*flicker;
+    let fog=Math.max(0.03,Math.pow(Math.max(0,1-ty/15),1.5))*flicker;
+    if(s.glow){ // exit light cuts through the dark: pulsing bright nearby, faint beam far away (walls still occlude via zbuf)
+      const pulse=0.88+0.12*Math.sin(performance.now()/300);
+      fog=Math.max(fog,(ty<14?pulse:Math.max(0.32,1.02-ty/50))*flicker);}
     for(let x=x0;x<=x1;x++){
       if(ty>=zbuf[x])continue;
       const uRaw=(x-(screenX-wdt/2))/wdt;
@@ -1285,12 +1306,12 @@ function render(){
         buf[y*W+x]=shade(c,fog);
       }
     }
-    if(s.name&&ty<zbuf[Math.max(0,Math.min(W-1,Math.floor(screenX)))])labels.push({x:screenX,y:yTop-4,name:s.name,hunter:s.hunter});
+    if(s.name&&ty<zbuf[Math.max(0,Math.min(W-1,Math.floor(screenX)))])labels.push({x:screenX,y:yTop-4,name:s.name,hunter:s.hunter,exit:s.exitLabel});
   }
   ctx.putImageData(img,0,0);
   ctx.font="bold 11px sans-serif";ctx.textAlign="center";
   for(const l of labels){ctx.fillStyle="#000";ctx.fillText(l.name,l.x+1,l.y+1);
-    ctx.fillStyle=l.hunter?"#ff6a6a":"#fff2b0";ctx.fillText(l.name,l.x,l.y);}
+    ctx.fillStyle=l.exit?"#7dff9a":l.hunter?"#ff6a6a":"#fff2b0";ctx.fillText(l.name,l.x,l.y);}
   if(sanity<35){ctx.fillStyle="rgba(20,0,0,"+((35-sanity)/90)+")";ctx.fillRect(0,0,W,H);}
 }
 function loop(now){
