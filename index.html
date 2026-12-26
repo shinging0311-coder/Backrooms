@@ -29,7 +29,11 @@ button:disabled{opacity:.45}
 #joy{position:absolute;left:26px;bottom:26px;width:118px;height:118px;border-radius:50%;background:#fff1;border:2px solid #c9ae3a88;pointer-events:auto;touch-action:none}
 #joyKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;border-radius:50%;background:#c9ae3a99;transform:translate(-50%,-50%)}
 #sprintBtn{position:absolute;right:30px;bottom:40px;width:84px;height:84px;border-radius:50%;background:#574a1299;border:2px solid #c9ae3a;color:#ffeeb0;font-size:15px;pointer-events:auto;touch-action:none;min-width:0;padding:0}
-#minimap{position:absolute;top:10px;right:10px;width:min(112px,28dvh);height:min(112px,28dvh);background:rgba(8,7,3,.72);border:2px solid #8a7a2a;border-radius:10px;pointer-events:none}
+#minimap{position:absolute;top:10px;right:10px;width:min(112px,28dvh);height:min(112px,28dvh);background:rgba(8,7,3,.72);border:2px solid #8a7a2a;border-radius:10px;pointer-events:auto;cursor:pointer;z-index:22;touch-action:none}
+#minimap.big{top:50%;right:auto;left:50%;transform:translate(-50%,-50%);width:min(86dvh,94vw);height:min(86dvh,94vw);background:rgba(8,7,3,.94);border-width:3px;z-index:30}
+#shootBtn{position:absolute;right:4vw;bottom:calc(6dvh + min(84px,20dvh) + 10px);width:min(84px,20dvh);height:min(84px,20dvh);border-radius:50%;background:rgba(96,22,16,.88);border:2px solid #ff8a7a;color:#ffe9e0;font-size:15px;pointer-events:auto;touch-action:none;min-width:0;padding:0;z-index:21;display:none;line-height:1.3}
+#shootBtn:active{background:rgba(160,36,24,.95)}
+#crosshair{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);color:#fff;font-size:24px;font-weight:700;text-shadow:1px 1px 0 #000,0 0 7px #f00;pointer-events:none;z-index:21;display:none}
 #minimap.route{width:min(190px,48dvh);height:min(190px,48dvh)}
 #endStats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 6px}
 #endStats .stat{background:rgba(10,8,2,.72);border:2px solid #8a7a2a;border-radius:12px;padding:10px 16px;min-width:104px;text-align:center}
@@ -272,11 +276,12 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-ac
 <canvas id="game" width="480" height="270"></canvas>
 <div id="vig"></div>
 <div id="hud">
-  <div id="obj">找到出口</div><div id="toast"></div><canvas id="minimap" width="260" height="260"></canvas>
+  <div id="obj">找到出口</div><div id="toast"></div><canvas id="minimap" width="260" height="260" title="點一下放大地圖"></canvas><div id="crosshair">+</div>
   <div class="barLabel" style="bottom:134px">理智</div><div class="bar" id="sanBar"><i style="width:100%"></i></div>
   <div class="bar" id="staBar"><i style="width:100%"></i></div>
   <div id="joy"><div id="joyKnob"></div></div>
   <button id="sprintBtn">衝刺</button>
+  <button id="shootBtn">射擊<br><span id="ammoTxt">5發</span></button>
 </div>
 
 <div class="panel" id="menu">
@@ -290,10 +295,10 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-ac
   <button id="joinBtn">加入房間</button>
   <button id="outfitBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M8 3 L3 7 L6 11 L8 9.5 V21 H16 V9.5 L18 11 L21 7 L16 3 Q12 6 8 3 Z"/></svg>服裝</button>
   <button id="soloBtn">單人玩（不用連線）</button>
-  <div class="small">iOS 與 Android 都用瀏覽器開這個網址：開房間的人把房間代碼給朋友，朋友輸入代碼加入，不用同一個 Wi-Fi。建議橫向遊玩。別踩黑色液體，會變慢。逃出去的人會變成實體回來抓人，直到所有人都逃出去才結束。</div>
+  <div class="small">iOS 與 Android 都用瀏覽器開這個網址：開房間的人把房間代碼給朋友，朋友輸入代碼加入，不用同一個 Wi-Fi。建議橫向遊玩。別踩黑色液體，會變慢。逃出去的人會變成實體回來抓人，直到所有人都逃出去才結束。點右上小地圖可放大看自己在哪裡。地圖裡有槍可撿，每把 5 發子彈，射中實體會把牠傳送到離你最遠的地方。</div>
   <div class="small" id="menuMsg"></div>
   <div class="warn"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 L22 20 H2 Z"/><path d="M12 10 V15"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg>含閃爍燈光 · 建議戴耳機</div>
-  <div id="versionTag">網頁版 v1.4</div>
+  <div id="versionTag">網頁版 v1.5</div>
 </div>
 
 
@@ -350,7 +355,7 @@ addEventListener("resize",fit);fit();
 function mulberry(seed){let t=seed>>>0;return()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296;};}
 const MS=85,CS=1.7; // bigger map (85x85, ~2.2x area of 57x57), same seed sync for all phones // CS: world units per maze cell -> walls much farther apart, wide rooms/corridors
 const SPAWN={x:1.5*CS,y:1.5*CS};
-let grid=[],exitPos={x:(MS-2.5)*CS,y:(MS-2.5)*CS},items=[],pools=[],poolGrid=[],mazeSeed=0;
+let grid=[],exitPos={x:(MS-2.5)*CS,y:(MS-2.5)*CS},items=[],guns=[],pools=[],poolGrid=[],mazeSeed=0;
 function genMaze(seed){
   mazeSeed=seed;
   const rnd=mulberry(seed);grid=Array.from({length:MS},()=>Array(MS).fill(1));
@@ -394,8 +399,30 @@ function genMaze(seed){
     const dd=bfsDist(1,1);let open=0,reach=0;
     for(let y=0;y<MS;y++)for(let x=0;x<MS;x++)if(grid[y][x]===0){open++;if(dd[y][x]>=0)reach++;}
     if(open&&reach/open<0.92)grid=snap;else pillars+=added;}
-  {const d0=bfsDist(1,1); // seal isolated pockets so every open cell is reachable
-   for(let y=0;y<MS;y++)for(let x=0;x<MS;x++)if(grid[y][x]===0&&d0[y][x]<0)grid[y][x]=1;}
+  { // connect EVERY open space: carve the cheapest corridor into any sealed pocket,
+    // so no area of the map is unreachable (all spaces are linked)
+   for(let guard=0;guard<400;guard++){
+     const dd=bfsDist(1,1);let tx=-1,ty=-1;
+     for(let y=1;y<MS-1&&tx<0;y++)for(let x=1;x<MS-1;x++)
+       if(grid[y][x]===0&&dd[y][x]<0){tx=x;ty=y;break;}
+     if(tx<0)break; // every open cell reachable from spawn
+     // 0-1 BFS (bucket queue) from the pocket to the reachable area; walls/pillars cost 1
+     const cost=Array.from({length:MS},()=>Array(MS).fill(1e9)),prev=new Map();
+     const buckets=[[ [tx,ty] ]];cost[ty][tx]=0;let end=null;
+     for(let c=0;c<buckets.length&&!end;c++){
+       if(!buckets[c])continue;
+       for(const[x,y]of buckets[c]){
+         if(cost[y][x]<c)continue;
+         if(dd[y][x]>=0){end=[x,y];break;}
+         for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+           const nx=x+dx,ny=y+dy;
+           if(nx<1||ny<1||nx>=MS-1||ny>=MS-1)continue;
+           const nc=c+(grid[ny][nx]===0?0:1);
+           if(nc<cost[ny][nx]){cost[ny][nx]=nc;prev.set(nx+","+ny,[x,y]);
+             (buckets[nc]=buckets[nc]||[]).push([nx,ny]);}}}}
+     if(!end)break;
+     let cur=end;while(cur){grid[cur[1]][cur[0]]=0;cur=prev.get(cur[0]+","+cur[1]);}
+   }}
   const dist=bfsDist(1,1);let best=0,bx=MS-2,by=MS-2;
   for(let y=1;y<MS-1;y++)for(let x=1;x<MS-1;x++)if(dist[y][x]>best){best=dist[y][x];bx=x;by=y;}
   // exit must stand ON a corridor cell (open floor with a through-route), never in/against a wall:
@@ -413,12 +440,18 @@ function genMaze(seed){
   items=[];let guard=0;
   while(items.length<24&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
     if(grid[y][x]===0&&dist[y][x]>10&&items.every(it=>Math.hypot(it.x/CS-x-.5,it.y/CS-y-.5)>4))items.push({x:(x+.5)*CS,y:(y+.5)*CS,taken:false});}
+  guns=[];guard=0; // guns to pick up: 5 bullets each, shoot entities away
+  while(guns.length<12&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
+    if(grid[y][x]===0&&dist[y][x]>8&&guns.every(g=>Math.hypot(g.x/CS-x-.5,g.y/CS-y-.5)>6)
+      &&items.every(it=>Math.hypot(it.x/CS-x-.5,it.y/CS-y-.5)>3)
+      &&!(Math.abs(x-bx)<=1&&Math.abs(y-by)<=1))guns.push({x:(x+.5)*CS,y:(y+.5)*CS,taken:false});}
   // black liquid pools on the floor (seeded -> same on every phone, no extra sync needed)
   pools=[];poolGrid=Array.from({length:MS},()=>Array(MS).fill(-1));guard=0;
   while(pools.length<150&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
     if(grid[y][x]!==0||dist[y][x]<=3||poolGrid[y][x]>=0)continue;
     if(Math.abs(x-bx)<=1&&Math.abs(y-by)<=1)continue; // no black liquid in the exit clearing
     if(items.some(it=>Math.floor(it.x/CS)===x&&Math.floor(it.y/CS)===y))continue;
+    if(guns.some(g=>Math.floor(g.x/CS)===x&&Math.floor(g.y/CS)===y))continue;
     const pool={x:(x+0.5+(rnd()-0.5)*0.3)*CS,y:(y+0.5+(rnd()-0.5)*0.3)*CS,
       rx:(0.30+rnd()*0.16)*CS,ry:(0.24+rnd()*0.14)*CS,rot:rnd()*Math.PI};
     pool.pc=Math.cos(-pool.rot);pool.ps=Math.sin(-pool.rot);
@@ -544,6 +577,13 @@ const entityTex=makeTex(64,160,(u,v,x,y)=>{const cx=Math.abs(u-0.5);
 const bottleTex=makeTex(32,64,(u,v)=>{const cx=Math.abs(u-0.5);
   if(v<0.12&&cx<0.12)return[240,240,235];
   if(cx<0.30&&v>=0.12){if(v>0.4&&v<0.68)return[250,248,240];return[214,196,150];}return[0,0,0,0];});
+const gunTex=makeTex(64,64,(u,v)=>{ // pistol lying on the floor
+  if(Math.hypot(u-0.48,v-0.60)<0.065)return[0,0,0,0]; // trigger-guard hole
+  if(v>0.36&&v<0.52&&u>0.10&&u<0.90)return u>0.80?[26,26,30]:[58,60,68]; // slide + barrel
+  if(v>0.28&&v<0.36&&u>0.82&&u<0.90)return[18,18,22]; // front sight
+  if(v>=0.52&&v<0.63&&u>0.18&&u<0.74)return[40,40,46]; // frame
+  if(u>0.20&&v>=0.63&&v<0.94&&u<0.42-(v-0.63)*0.28)return[96,60,34]; // grip
+  return[0,0,0,0];});
 const exitTex=makeTex(64,128,(u,v)=>{ // glowing exit door: green EXIT band + bright doorway, unlike the yellow wallpaper
   if(v<0.14){const letter=u>0.18&&u<0.82&&((u*16|0)%2===0)&&v>0.04&&v<0.11;return letter?[240,255,240]:[18,165,72];}
   if(u<0.07||u>0.93||v>0.97)return[36,92,54];
@@ -837,7 +877,8 @@ let players=new Map();
 let entity={x:exitPos.x,y:SPAWN.y,path:[],pi:0,repath:0,tx:exitPos.x,ty:SPAWN.y};
 let entAnim={phase:0,speed:0,px:null,py:null}; // walk-cycle phase/speed for entity animation
 let sanity=100,stamina=100,startTime=0,elapsed=0,flicker=1,flickT=0,exitHintMin=-1;
-let statCaught=0,statCatch=0,statAlmond=0; // settlement stats: times caught / catches made as entity / almond water pickups
+let statCaught=0,statCatch=0,statAlmond=0;
+let ammo=0,mapBig=false; // picked-up gun bullets (5 per gun, gone when empty) / enlarged minimap // settlement stats: times caught / catches made as entity / almond water pickups
 let myEscaped=false,escapeTime=0,protectUntil=0,hunterCd=0; // escaped -> become entity hunter; game ends only when ALL escaped
 let joyVec={x:0,y:0},sprinting=false,keys={};
 
@@ -865,7 +906,7 @@ window.onNet=function(str){
     showLobby(isHost);
     if(started)beginGame();
   }
-  else if(m.t==="join"){if(isHost){send(rosterMsg());send({t:"hello",id:0,name:myName,outfit:myOutfit});refreshLobby();}}
+  else if(m.t==="join"){if(isHost){items.forEach((it,i)=>{if(it.taken)send({t:"pickup",item:i});});guns.forEach((g,i)=>{if(g.taken)send({t:"gunPickup",gun:i});});send(rosterMsg());send({t:"hello",id:0,name:myName,outfit:myOutfit});refreshLobby();}}
   else if(m.t==="hello"){const p=players.get(m.id)||{x:SPAWN.x,y:SPAWN.y,a:0.6,tx:SPAWN.x,ty:SPAWN.y,ta:0.6};p.name=m.name;if(m.outfit)p.outfit=m.outfit;if(m.escaped)p.escaped=true;players.set(m.id,p);refreshLobby();}
   else if(m.t==="roster"){for(const q of m.players){const p=players.get(q.id)||{};Object.assign(p,{name:q.name,x:q.x,y:q.y,a:q.a,tx:q.x,ty:q.y,ta:q.a,outfit:q.outfit||p.outfit,escaped:!!q.escaped});players.set(q.id,p);}refreshLobby();}
   else if(m.t==="leave"){const p=players.get(m.id);players.delete(m.id);if(p&&mode==="playing")toast(p.name+" 離開了");refreshLobby();checkAllEscaped();}
@@ -874,6 +915,9 @@ window.onNet=function(str){
     else players.set(m.id,{name:"玩家"+m.id,x:m.x,y:m.y,a:m.a,tx:m.x,ty:m.y,ta:m.a,escaped:!!m.e,prot:!!m.pr});}
   else if(m.t==="ent"){if(!isHost){entity.tx=m.x;entity.ty=m.y;}}
   else if(m.t==="pickup"){const it=items[m.item];if(it)it.taken=true;}
+  else if(m.t==="gunPickup"){const g=guns[m.gun];if(g)g.taken=true;}
+  else if(m.t==="shot"){if(m.id===myId&&myEscaped){const f=farthestFrom(m.x,m.y);me.x=f.x;me.y=f.y;hunterCd=elapsed+4;toast("你被槍打中了！傳送到離玩家最遠的地方");buzz(90,0.5);}}
+  else if(m.t==="shootEnt"){if(isHost)teleportEntityFar(m.x,m.y);toast("實體被槍打中，傳送到最遠處了");}
   else if(m.t==="catch"){if(m.id===myId)onCaught(m.byName);}
   else if(m.t==="escaped"){const p=players.get(m.id);if(p)p.escaped=true;
       if(m.id!==myId)toast((m.name||"有人")+" 逃出去了，變成實體回來抓人了！");
@@ -922,14 +966,14 @@ $("againBtn").onclick=()=>{try{if(ws)ws.close();}catch(e){}location.reload();};
 
 function beginGame(){
   genMaze(seed);
-  me={x:SPAWN.x,y:SPAWN.y,a:0.25};sanity=100;myEscaped=false;escapeTime=0;protectUntil=0;hunterCd=0;exitHintMin=-1;statCaught=0;statCatch=0;statAlmond=0;
+  me={x:SPAWN.x,y:SPAWN.y,a:0.25};sanity=100;myEscaped=false;escapeTime=0;protectUntil=0;hunterCd=0;exitHintMin=-1;statCaught=0;statCatch=0;statAlmond=0;ammo=0;mapBig=false;$("minimap").classList.remove("big");$("minimap").width=260;$("minimap").height=260;updateShootBtn();
   for(const p of players.values()){p.escaped=false;p.prot=false;p.walkPhase=0;}joyVec={x:0,y:0};sprinting=false;lastT=performance.now();stamina=100;elapsed=0;startTime=performance.now();
   entity={x:exitPos.x,y:SPAWN.y,path:[],pi:0,repath:0,tx:exitPos.x,ty:SPAWN.y};
   if(solid(entity.x,entity.y)){entity.x=exitPos.x;entity.y=exitPos.y;entity.tx=entity.x;entity.ty=entity.y;}
   mode="playing";
   $("menu").classList.add("hidden");$("lobby").classList.add("hidden");$("endPanel").classList.add("hidden");$("outfitPanel").classList.add("hidden");
   $("hud").style.display="block";
-  toast("左手搖桿移動，右手拖曳轉視角。");
+  toast("左手搖桿移動，右手拖曳轉視角。點右上小地圖可放大。");
   initAudio();
 }
 function remainingCount(){let n=0;for(const[id,p]of players)if(!(id===myId?myEscaped:p.escaped))n++;return n;}
@@ -937,7 +981,7 @@ function checkAllEscaped(){
   if(mode!=="playing"||!players.size)return;
   if(remainingCount()===0){const t=Math.round(elapsed);send({t:"allwin",time:t});endGameAll(t);}}
 function becomeEscaped(){
-  if(myEscaped)return;myEscaped=true;escapeTime=Math.round(elapsed);sanity=100;stamina=100;
+  if(myEscaped)return;myEscaped=true;escapeTime=Math.round(elapsed);sanity=100;stamina=100;ammo=0;updateShootBtn();
   const self=players.get(myId);if(self)self.escaped=true;
   send({t:"escaped",id:myId,name:myName,time:escapeTime});
   if(remainingCount()===0){checkAllEscaped();return;}
@@ -1029,7 +1073,7 @@ function lookMove(x,y){if(!lookLast)return;me.a+=(x-lookLast.x)*0.0052;lookLast=
 // by the touch handlers below instead of being disabled. Mouse/pen use pointer.
 document.addEventListener("pointerdown",e=>{
   if(mode!=="playing"||e.pointerType==="touch")return;
-  if(e.target.closest&&e.target.closest("#sprintBtn"))return;
+  if(e.target.closest&&e.target.closest("#sprintBtn,#shootBtn,#minimap"))return;
   e.preventDefault();
   if(e.clientX<innerWidth*0.45&&joyId===null)joyStart("p"+e.pointerId,e.clientX,e.clientY);
   else if(lookId===null){lookId="p"+e.pointerId;lookLast={x:e.clientX,y:e.clientY};}
@@ -1047,7 +1091,7 @@ document.addEventListener("pointercancel",pointerEnd);
 // Touch fallback (older WebViews without Pointer Events) + block scroll/zoom stealing drags
 document.addEventListener("touchstart",e=>{
   if(mode!=="playing")return;
-  if(e.target.closest&&e.target.closest("#sprintBtn"))return; // buttons handle themselves
+  if(e.target.closest&&e.target.closest("#sprintBtn,#shootBtn,#minimap"))return; // buttons handle themselves
   e.preventDefault();
   for(const t of e.changedTouches){
     if(t.clientX<innerWidth*0.45&&joyId===null)joyStart("t"+t.identifier,t.clientX,t.clientY);
@@ -1074,19 +1118,73 @@ sb.addEventListener("pointerleave",sprintOff);
 sb.addEventListener("touchstart",sprintOn,{passive:false});
 sb.addEventListener("touchend",sprintOff,{passive:false});
 sb.addEventListener("touchcancel",sprintOff,{passive:false});
-addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
+const shb=$("shootBtn");
+shb.addEventListener("pointerdown",e=>{if(e.pointerType!=="touch"){e.preventDefault();e.stopPropagation();shoot();}},{passive:false});
+shb.addEventListener("touchstart",e=>{e.preventDefault();e.stopPropagation();shoot();},{passive:false});
+// click/tap the minimap to enlarge it (route + your position), tap again to shrink
+function toggleMap(){mapBig=!mapBig;const mm=$("minimap");
+  mm.classList.toggle("big",mapBig);mm.width=mapBig?520:260;mm.height=mapBig?520:260;_mmT=-1;drawMinimap();
+  if(mapBig)toast("地圖放大：白色箭頭就是你，再點一下縮小");}
+$("minimap").addEventListener("pointerdown",e=>{if(e.pointerType!=="touch"){e.preventDefault();e.stopPropagation();toggleMap();}},{passive:false});
+$("minimap").addEventListener("touchstart",e=>{e.preventDefault();e.stopPropagation();toggleMap();},{passive:false});
+addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;
+  if(mode==="playing"&&!e.repeat&&(e.key===" "||e.key.toLowerCase()==="f")){e.preventDefault();shoot();}});
 addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 addEventListener("blur",()=>{keys={};joyEnd();lookId=null;lookLast=null;sprintOff();});
 
 
-// minimap (top-right): players' relative positions; after 3:00 the maze route (walls/corridors) is revealed and the exit red dot flashes every 15s if still inside
+// ---------- guns: pick up (5 bullets), shoot an entity to teleport it farthest away ----------
+function updateShootBtn(){const show=ammo>0&&!myEscaped;
+  $("shootBtn").style.display=show?"block":"none";
+  $("crosshair").style.display=show?"block":"none";
+  $("ammoTxt").textContent=ammo+"發";}
+function farthestFrom(x,y){ // open cell farthest (by corridor distance) from a player position
+  const d=bfsDist(Math.max(1,Math.min(MS-2,Math.floor(x/CS))),Math.max(1,Math.min(MS-2,Math.floor(y/CS))));
+  let best=-1,bx=1,by=1;
+  for(let cy=1;cy<MS-1;cy++)for(let cx=1;cx<MS-1;cx++){
+    if(grid[cy][cx]!==0||d[cy][cx]<=best)continue;
+    if(Math.hypot((cx+0.5)*CS-exitPos.x,(cy+0.5)*CS-exitPos.y)<2*CS)continue; // not camping the exit door
+    best=d[cy][cx];bx=cx;by=cy;}
+  return{x:(bx+0.5)*CS,y:(by+0.5)*CS};}
+function teleportEntityFar(x,y){const f=farthestFrom(x,y);
+  entity.x=f.x;entity.y=f.y;entity.tx=f.x;entity.ty=f.y;entity.path=[];entity.pi=0;entity.repath=0;
+  send({t:"ent",x:+entity.x.toFixed(2),y:+entity.y.toFixed(2)});}
+function lineOfSight(x1,y1,x2,y2){const dist=Math.hypot(x2-x1,y2-y1),steps=Math.max(1,Math.ceil(dist/0.08));
+  for(let i=1;i<steps;i++){const t=i/steps;if(solid(x1+(x2-x1)*t,y1+(y2-y1)*t))return false;}return true;}
+function shoot(){
+  if(mode!=="playing"||myEscaped||ammo<=0)return;
+  ammo--;updateShootBtn();buzz(150,0.10);buzz(58,0.28); // gunshot crack + thump
+  const cands=[{kind:"ai",x:entity.x,y:entity.y}];
+  for(const[id,p]of players)if(id!==myId&&p.escaped)cands.push({kind:"hunter",id:id,x:p.x,y:p.y,name:p.name});
+  let best=null,bestScore=1e9;
+  for(const c of cands){
+    const dist=Math.hypot(c.x-me.x,c.y-me.y);if(dist>20)continue;
+    let da=Math.atan2(c.y-me.y,c.x-me.x)-me.a;
+    da=Math.atan2(Math.sin(da),Math.cos(da));
+    if(Math.abs(da)>Math.max(0.10,Math.atan2(0.6,dist)))continue; // must aim at it (slight aim assist)
+    if(!lineOfSight(me.x,me.y,c.x,c.y))continue; // walls block bullets
+    const score=Math.abs(da)*10+dist*0.01;
+    if(score<bestScore){bestScore=score;best=c;}}
+  if(!best){toast(ammo>0?"沒打中，剩 "+ammo+" 發":"沒打中，子彈用完了，槍消失了");return;}
+  if(best.kind==="ai"){
+    if(isHost)teleportEntityFar(me.x,me.y);
+    else send({t:"shootEnt",x:+me.x.toFixed(2),y:+me.y.toFixed(2),byName:myName});
+    toast("打中實體了！牠被傳送到離你最遠的地方"+(ammo>0?"，剩 "+ammo+" 發":"，子彈用完了"));}
+  else{
+    send({t:"shot",id:best.id,x:+me.x.toFixed(2),y:+me.y.toFixed(2),byName:myName});
+    toast("打中 "+(best.name||"玩家")+"（實體）了！他被傳送到離你最遠的地方"+(ammo>0?"，剩 "+ammo+" 發":"，子彈用完了"));}
+  buzz(880,0.16);
+}
+
+// minimap (top-right): click to enlarge (route + your position); players' relative positions; after 3:00 the maze route (walls/corridors) is revealed and the exit red dot flashes every 15s if still inside
 let _mmT=0;
 function drawMinimap(){
   if(elapsed-_mmT<0.12)return;_mmT=elapsed;
   const mm=$("minimap");if(!mm)return;const g=mm.getContext("2d"),S=mm.width,pad=10,span=MS*CS;
   g.clearRect(0,0,S,S);
-  const showRoute=elapsed>=180;
-  mm.classList.toggle("route",showRoute);
+  const showRoute=elapsed>=180||mapBig; // enlarged map always shows route + where you are
+  mm.classList.toggle("route",showRoute&&!mapBig);
+  const k=S/260;
   if(showRoute&&grid.length){ // 3:00+ reveal route map: bright corridors, dark walls, pillars grey
     const cw=(S-2*pad)/MS;
     g.fillStyle="#171204";g.fillRect(pad,pad,S-2*pad,S-2*pad);
@@ -1097,25 +1195,26 @@ function drawMinimap(){
     g.strokeStyle="rgba(201,174,58,.35)";g.lineWidth=1;
     g.beginPath();g.moveTo(S/2,pad);g.lineTo(S/2,S-pad);g.moveTo(pad,S/2);g.lineTo(S-pad,S/2);g.stroke();}
   const px=x=>pad+(x/span)*(S-2*pad),py=y=>pad+(y/span)*(S-2*pad);
-  g.font="bold 16px sans-serif";g.textAlign="center";
+  g.font="bold "+Math.round(16*k)+"px sans-serif";g.textAlign="center";
   for(const[id,p]of players){if(id===myId)continue;
     const col=OUTFIT_COLORS[(p.outfit&&p.outfit.c)|0]||OUTFIT_COLORS[0];
-    g.beginPath();g.arc(px(p.x),py(p.y),p.escaped?7:6,0,7);
+    g.beginPath();g.arc(px(p.x),py(p.y),(p.escaped?7:6)*k,0,7);
     g.fillStyle=p.escaped?"#16060a":"rgb("+col.rgb.join(",")+")";g.fill();
     g.lineWidth=2;g.strokeStyle=p.escaped?"#ff2a2a":"#000";g.stroke();
-    g.fillStyle=p.escaped?"#ff8a8a":"#fff2b0";g.fillText(String(p.name||"").slice(0,4)+(p.escaped?"（實體）":""),px(p.x),py(p.y)-10);}
+    g.fillStyle=p.escaped?"#ff8a8a":"#fff2b0";g.fillText(String(p.name||"").slice(0,4)+(p.escaped?"（實體）":""),px(p.x),py(p.y)-10*k);}
   // self: arrow pointing facing direction
   const sx=px(me.x),sy=py(me.y);
   g.save();g.translate(sx,sy);g.rotate(me.a);
-  g.beginPath();g.moveTo(10,0);g.lineTo(-7,-6);g.lineTo(-4,0);g.lineTo(-7,6);g.closePath();
+  g.beginPath();g.moveTo(11*k,0);g.lineTo(-8*k,-7*k);g.lineTo(-4*k,0);g.lineTo(-8*k,7*k);g.closePath();
   g.fillStyle=myEscaped?"#ff2a2a":"#ffffff";g.fill();g.lineWidth=2;g.strokeStyle="#000";g.stroke();g.restore();
-  g.fillStyle="#ffffff";g.fillText("你",sx,sy-13);
+  g.beginPath();g.arc(sx,sy,13*k,0,7);g.strokeStyle="rgba(255,255,255,.75)";g.lineWidth=2*k;g.stroke();
+  g.fillStyle="#ffffff";g.fillText("你",sx,sy-16*k);
   // exit hint: not out within 3 minutes -> red dot flashes on the minimap for 3s every 15s, marking the exit
   if(!myEscaped&&elapsed>=180&&((elapsed-180)%15)<3){
     const ex=px(exitPos.x),ey=py(exitPos.y),pulse=0.5+0.5*Math.sin(elapsed*10);
-    g.beginPath();g.arc(ex,ey,10+7*pulse,0,7);g.strokeStyle="rgba(255,42,42,"+(0.35+0.55*pulse)+")";g.lineWidth=3;g.stroke();
-    g.beginPath();g.arc(ex,ey,6,0,7);g.fillStyle="#ff2a2a";g.fill();g.lineWidth=2;g.strokeStyle="#fff";g.stroke();
-    g.fillStyle="#ff6a6a";g.fillText("出口",ex,ey-16);}
+    g.beginPath();g.arc(ex,ey,(10+7*pulse)*k,0,7);g.strokeStyle="rgba(255,42,42,"+(0.35+0.55*pulse)+")";g.lineWidth=3;g.stroke();
+    g.beginPath();g.arc(ex,ey,6*k,0,7);g.fillStyle="#ff2a2a";g.fill();g.lineWidth=2;g.strokeStyle="#fff";g.stroke();
+    g.fillStyle="#ff6a6a";g.fillText("出口",ex,ey-16*k);}
 }
 let lastT=performance.now(),posT=0,entT=0;
 function update(dt){
@@ -1160,6 +1259,9 @@ function update(dt){
   items.forEach((it,i)=>{if(!myEscaped&&!it.taken&&Math.hypot(it.x-me.x,it.y-me.y)<0.65){
     it.taken=true;statAlmond++;sanity=Math.min(100,sanity+35);toast("杏仁水！理智 +35");buzz(660,0.15);
     send({t:"pickup",item:i});}});
+  guns.forEach((g,i)=>{if(!myEscaped&&!g.taken&&ammo<=0&&Math.hypot(g.x-me.x,g.y-me.y)<0.65){
+    g.taken=true;ammo=5;updateShootBtn();toast("撿到槍！5發子彈，對準實體按射擊");buzz(520,0.15);
+    send({t:"gunPickup",gun:i});}});
   if(!myEscaped&&Math.hypot(exitPos.x-me.x,exitPos.y-me.y)<1.15){becomeEscaped();if(mode!=="playing")return;}
   for(const[id,p]of players){if(id===myId)continue;
     const ox=p.x,oy=p.y;
@@ -1272,6 +1374,7 @@ function render(){
   }
   const sprites=[];
   items.forEach(it=>{if(!it.taken)sprites.push({x:it.x,y:it.y,tex:bottleTex,scale:0.42,lift:0.28});});
+  guns.forEach(g=>{if(!g.taken)sprites.push({x:g.x,y:g.y,tex:gunTex,scale:0.55,lift:0.22,name:"槍",aspect:1});});
   sprites.push({x:exitPos.x,y:exitPos.y,tex:exitBeamTex,scale:2.2,lift:0.85,glow:1});
   sprites.push({x:exitPos.x,y:exitPos.y,tex:exitTex,scale:1.15,lift:0,glow:1,name:"出口",exitLabel:1});
   for(const[id,p]of players)if(id!==myId){

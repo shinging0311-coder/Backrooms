@@ -86,7 +86,7 @@ function newCode() {
 function rosterOf(room) {
   return { t: "roster", started: room.started,
     players: [...room.players.entries()].map(([id, p]) =>
-      ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null })) };
+      ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null, escaped: !!p.escaped })) };
 }
 function broadcast(room, obj, exceptId) {
   const text = JSON.stringify(obj);
@@ -99,6 +99,9 @@ function leaveRoom(conn) {
   room.players.delete(conn.id);
   broadcast(room, { t: "leave", id: conn.id });
   if (room.players.size === 0) { rooms.delete(room.code); }
+  else if (room.started && [...room.players.values()].every(p => p.escaped)) {
+    broadcast(room, { t: "allwin", time: Math.round((Date.now() - (room.startAt || Date.now())) / 1000) });
+  }
   else if (conn.id === room.hostId) { // 房主離開：換下一個玩家當房主（負責實體）
     room.hostId = Math.min(...room.players.keys());
     const np = room.players.get(room.hostId);
@@ -113,11 +116,11 @@ function handleMessage(conn, m) {
     if (conn.room) return;
     const code = newCode();
     const room = { code, seed: (Math.random() * 1e9) | 0, started: false,
-      players: new Map(), nextId: 1, hostId: 0, taken: new Set(), entity: null, winner: null };
+      players: new Map(), nextId: 1, hostId: 0, taken: new Set(), gunsTaken: new Set(), entity: null, winner: null };
     rooms.set(code, room);
     conn.room = room; conn.id = 0;
     room.players.set(0, { socket: conn.socket, name: String(m.name || "房主").slice(0, 16),
-      outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6 });
+      outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6, escaped: false });
     sendTo(room.players.get(0), { t: "welcome", id: 0, seed: room.seed, started: false, code, host: true });
     sendTo(room.players.get(0), rosterOf(room));
     console.log("room created", code);
@@ -132,11 +135,12 @@ function handleMessage(conn, m) {
     const id = room.nextId++;
     conn.room = room; conn.id = id;
     const player = { socket: conn.socket, name: String(m.name || "玩家").slice(0, 16),
-      outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6 };
+      outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6, escaped: false };
     room.players.set(id, player);
     sendTo(player, { t: "welcome", id, seed: room.seed, started: room.started, code, host: false });
     sendTo(player, rosterOf(room));
     for (const item of room.taken) sendTo(player, { t: "pickup", item });
+    for (const gun of room.gunsTaken) sendTo(player, { t: "gunPickup", gun });
     if (room.entity) sendTo(player, { t: "ent", x: room.entity.x, y: room.entity.y });
     broadcast(room, { t: "hello", id, name: player.name, outfit: player.outfit }, id);
     console.log("join", code, "id", id, "players", room.players.size);
@@ -152,11 +156,12 @@ function handleMessage(conn, m) {
       break;
     case "pos":
       me.x = +m.x || 0; me.y = +m.y || 0; me.a = +m.a || 0;
-      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a }, conn.id);
+      if (m.e) me.escaped = true;
+      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a, e: me.escaped ? 1 : 0, pr: m.pr ? 1 : 0 }, conn.id);
       break;
     case "start":
       if (conn.id === room.hostId && !room.started) {
-        room.started = true;
+        room.started = true; room.startAt = Date.now();
         broadcast(room, { t: "start" }, conn.id);
       }
       break;
@@ -172,14 +177,44 @@ function handleMessage(conn, m) {
         broadcast(room, { t: "pickup", item: m.item }, conn.id);
       }
       break;
-    case "catch":
-      if (conn.id === room.hostId) broadcast(room, { t: "catch", id: m.id }, conn.id);
-      break;
-    case "win":
-      if (!room.winner) {
-        room.winner = { id: conn.id, name: me.name, time: m.time };
-        broadcast(room, { t: "win", id: conn.id, name: me.name, time: m.time }, conn.id);
+    case "gunPickup":
+      if (Number.isInteger(m.gun) && !room.gunsTaken.has(m.gun)) {
+        room.gunsTaken.add(m.gun);
+        broadcast(room, { t: "gunPickup", gun: m.gun }, conn.id);
       }
+      break;
+    case "shot":
+      // runner shot an escaped player turned entity: target teleports farthest from shooter
+      if (!me.escaped && room.players.has(m.id))
+        broadcast(room, { t: "shot", id: m.id, x: +m.x || 0, y: +m.y || 0,
+          byName: String(m.byName || "玩家").slice(0, 24) }, conn.id);
+      break;
+    case "shootEnt":
+      // runner shot the AI entity: host teleports it farthest from the shooter
+      if (!me.escaped)
+        broadcast(room, { t: "shootEnt", x: +m.x || 0, y: +m.y || 0,
+          byName: String(m.byName || "玩家").slice(0, 24) }, conn.id);
+      break;
+    case "catch":
+      // host (AI entity) or an escaped player turned entity may catch runners
+      if (conn.id === room.hostId || me.escaped)
+        broadcast(room, { t: "catch", id: m.id, by: conn.id, byName: String(m.byName || "實體").slice(0, 24) }, conn.id);
+      break;
+    case "escaped": {
+      // escaping turns you into an entity hunter; game ends only when ALL escaped
+      me.escaped = true;
+      broadcast(room, { t: "escaped", id: conn.id, name: me.name, time: m.time }, conn.id);
+      if ([...room.players.values()].every(p => p.escaped))
+        broadcast(room, { t: "allwin", time: Math.round((Date.now() - (room.startAt || Date.now())) / 1000) });
+      break;
+    }
+    case "allwin":
+      if ([...room.players.values()].every(p => p.escaped))
+        broadcast(room, { t: "allwin", time: m.time }, conn.id);
+      break;
+    case "win": // legacy client: treat as escaped, does not end the game alone
+      me.escaped = true;
+      broadcast(room, { t: "escaped", id: conn.id, name: me.name, time: m.time }, conn.id);
       break;
     default: break; // roster 等舊訊息忽略，名單由伺服器維護
   }
