@@ -30,6 +30,11 @@ button:disabled{opacity:.45}
 #joyKnob{position:absolute;left:50%;top:50%;width:50px;height:50px;border-radius:50%;background:#c9ae3a99;transform:translate(-50%,-50%)}
 #sprintBtn{position:absolute;right:30px;bottom:40px;width:84px;height:84px;border-radius:50%;background:#574a1299;border:2px solid #c9ae3a;color:#ffeeb0;font-size:15px;pointer-events:auto;touch-action:none;min-width:0;padding:0}
 #minimap{position:absolute;top:10px;right:10px;width:min(112px,28dvh);height:min(112px,28dvh);background:rgba(8,7,3,.72);border:2px solid #8a7a2a;border-radius:10px;pointer-events:none}
+#minimap.route{width:min(190px,48dvh);height:min(190px,48dvh)}
+#endStats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0 6px}
+#endStats .stat{background:rgba(10,8,2,.72);border:2px solid #8a7a2a;border-radius:12px;padding:10px 16px;min-width:104px;text-align:center}
+#endStats .stat b{display:block;font-size:30px;color:#ffe98a;line-height:1.1}
+#endStats .stat span{font-size:14px;color:#e8ddae}
 #sprintBtn.on{background:#a8891e}
 .hidden{display:none!important}
 /* ---- horror main menu (concept: dark maze, black liquid, dripping title, flickering lights) ---- */
@@ -267,7 +272,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-ac
 <canvas id="game" width="480" height="270"></canvas>
 <div id="vig"></div>
 <div id="hud">
-  <div id="obj">找到出口</div><div id="toast"></div><canvas id="minimap" width="160" height="160"></canvas>
+  <div id="obj">找到出口</div><div id="toast"></div><canvas id="minimap" width="260" height="260"></canvas>
   <div class="barLabel" style="bottom:134px">理智</div><div class="bar" id="sanBar"><i style="width:100%"></i></div>
   <div class="bar" id="staBar"><i style="width:100%"></i></div>
   <div id="joy"><div id="joyKnob"></div></div>
@@ -288,7 +293,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-ac
   <div class="small">iOS 與 Android 都用瀏覽器開這個網址：開房間的人把房間代碼給朋友，朋友輸入代碼加入，不用同一個 Wi-Fi。建議橫向遊玩。別踩黑色液體，會變慢。逃出去的人會變成實體回來抓人，直到所有人都逃出去才結束。</div>
   <div class="small" id="menuMsg"></div>
   <div class="warn"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 L22 20 H2 Z"/><path d="M12 10 V15"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg>含閃爍燈光 · 建議戴耳機</div>
-  <div id="versionTag">網頁版 v1.3</div>
+  <div id="versionTag">網頁版 v1.4</div>
 </div>
 
 
@@ -317,6 +322,11 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-ac
 <div class="panel hidden" id="endPanel">
   <h1 style="font-size:34px" id="endTitle">逃出去了</h1>
   <div class="sub" id="endText"></div>
+  <div id="endStats">
+    <div class="stat"><b id="statCaught">0</b><span>被抓次數</span></div>
+    <div class="stat"><b id="statCatch">0</b><span>抓到人次數</span></div>
+    <div class="stat"><b id="statAlmond">0</b><span>杏仁水獲得次數</span></div>
+  </div>
   <button id="againBtn">回主選單</button>
 </div>
 
@@ -388,10 +398,18 @@ function genMaze(seed){
    for(let y=0;y<MS;y++)for(let x=0;x<MS;x++)if(grid[y][x]===0&&d0[y][x]<0)grid[y][x]=1;}
   const dist=bfsDist(1,1);let best=0,bx=MS-2,by=MS-2;
   for(let y=1;y<MS-1;y++)for(let x=1;x<MS-1;x++)if(dist[y][x]>best){best=dist[y][x];bx=x;by=y;}
+  // exit must stand ON a corridor cell (open floor with a through-route), never in/against a wall:
+  // prefer far cells with opposite open neighbours (straight corridor) or >=3 open neighbours
+  {let bs=-1;
+   for(let y=2;y<MS-2;y++)for(let x=2;x<MS-2;x++){
+     if(grid[y][x]!==0||dist[y][x]<best*0.6)continue;
+     const L=grid[y][x-1]===0,R=grid[y][x+1]===0,U=grid[y-1][x]===0,D=grid[y+1][x]===0;
+     const open=(L?1:0)+(R?1:0)+(U?1:0)+(D?1:0);
+     if(!((L&&R)||(U&&D)||open>=3))continue;
+     const score=dist[y][x]+open*4;
+     if(score>bs){bs=score;bx=x;by=y;}}}
+  grid[by][bx]=0; // corridor floor cell, guaranteed open/reachable (dist from spawn)
   exitPos={x:(bx+0.5)*CS,y:(by+0.5)*CS};
-  // exit clearing: 3x3 open room around the door so pillars/wall stubs can never hide or block it
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const cx=bx+dx,cy=by+dy;
-    if(cx>0&&cy>0&&cx<MS-1&&cy<MS-1)grid[cy][cx]=0;}
   items=[];let guard=0;
   while(items.length<24&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
     if(grid[y][x]===0&&dist[y][x]>10&&items.every(it=>Math.hypot(it.x/CS-x-.5,it.y/CS-y-.5)>4))items.push({x:(x+.5)*CS,y:(y+.5)*CS,taken:false});}
@@ -818,7 +836,8 @@ let me={x:SPAWN.x,y:SPAWN.y,a:0.6};
 let players=new Map();
 let entity={x:exitPos.x,y:SPAWN.y,path:[],pi:0,repath:0,tx:exitPos.x,ty:SPAWN.y};
 let entAnim={phase:0,speed:0,px:null,py:null}; // walk-cycle phase/speed for entity animation
-let sanity=100,stamina=100,startTime=0,elapsed=0,flicker=1,flickT=0,exitHintMin=0;
+let sanity=100,stamina=100,startTime=0,elapsed=0,flicker=1,flickT=0,exitHintMin=-1;
+let statCaught=0,statCatch=0,statAlmond=0; // settlement stats: times caught / catches made as entity / almond water pickups
 let myEscaped=false,escapeTime=0,protectUntil=0,hunterCd=0; // escaped -> become entity hunter; game ends only when ALL escaped
 let joyVec={x:0,y:0},sprinting=false,keys={};
 
@@ -903,7 +922,7 @@ $("againBtn").onclick=()=>{try{if(ws)ws.close();}catch(e){}location.reload();};
 
 function beginGame(){
   genMaze(seed);
-  me={x:SPAWN.x,y:SPAWN.y,a:0.25};sanity=100;myEscaped=false;escapeTime=0;protectUntil=0;hunterCd=0;exitHintMin=0;
+  me={x:SPAWN.x,y:SPAWN.y,a:0.25};sanity=100;myEscaped=false;escapeTime=0;protectUntil=0;hunterCd=0;exitHintMin=-1;statCaught=0;statCatch=0;statAlmond=0;
   for(const p of players.values()){p.escaped=false;p.prot=false;p.walkPhase=0;}joyVec={x:0,y:0};sprinting=false;lastT=performance.now();stamina=100;elapsed=0;startTime=performance.now();
   entity={x:exitPos.x,y:SPAWN.y,path:[],pi:0,repath:0,tx:exitPos.x,ty:SPAWN.y};
   if(solid(entity.x,entity.y)){entity.x=exitPos.x;entity.y=exitPos.y;entity.tx=entity.x;entity.ty=entity.y;}
@@ -928,11 +947,13 @@ function endGameAll(time){
   if(mode==="ended")return;mode="ended";joyEnd();
   $("hud").style.display="none";$("endPanel").classList.remove("hidden");
   $("endTitle").textContent="所有人都逃出去了";
+  $("statCaught").textContent=statCaught;$("statCatch").textContent=statCatch;$("statAlmond").textContent=statAlmond;
   $("endText").textContent="全員逃出！總共用了 "+(time||Math.round(elapsed))+" 秒。"+(escapeTime?"你 "+escapeTime+" 秒逃出，之後變成實體抓人。":"");
   try{if(ws)ws.close();}catch(e){}
 }
 function onCaught(byName){
   if(myEscaped||mode!=="playing")return;
+  statCaught++;
   sanity=100;toast((byName||"實體")+" 抓到你了！回出生點，理智補滿，繼續逃"); // back at spawn: sanity refills fully
   me.x=SPAWN.x;me.y=SPAWN.y;me.a=0.25;buzz(180,0.4);
   protectUntil=elapsed+6; // spawn protection so hunters cannot chain-catch
@@ -1058,16 +1079,25 @@ addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 addEventListener("blur",()=>{keys={};joyEnd();lookId=null;lookLast=null;sprintOff();});
 
 
-// minimap (top-right): players' relative positions only -- no walls/route/entity; exit red dot flashes once a minute after 3:00 if still inside
+// minimap (top-right): players' relative positions; after 3:00 the maze route (walls/corridors) is revealed and the exit red dot flashes every 15s if still inside
 let _mmT=0;
 function drawMinimap(){
   if(elapsed-_mmT<0.12)return;_mmT=elapsed;
   const mm=$("minimap");if(!mm)return;const g=mm.getContext("2d"),S=mm.width,pad=10,span=MS*CS;
   g.clearRect(0,0,S,S);
-  g.strokeStyle="rgba(201,174,58,.35)";g.lineWidth=1;
-  g.beginPath();g.moveTo(S/2,pad);g.lineTo(S/2,S-pad);g.moveTo(pad,S/2);g.lineTo(S-pad,S/2);g.stroke();
+  const showRoute=elapsed>=180;
+  mm.classList.toggle("route",showRoute);
+  if(showRoute&&grid.length){ // 3:00+ reveal route map: bright corridors, dark walls, pillars grey
+    const cw=(S-2*pad)/MS;
+    g.fillStyle="#171204";g.fillRect(pad,pad,S-2*pad,S-2*pad);
+    for(let y=0;y<MS;y++)for(let x=0;x<MS;x++){const v=grid[y][x];
+      if(v===0){g.fillStyle="#d8c56a";g.fillRect(pad+x*cw,pad+y*cw,cw+0.6,cw+0.6);}
+      else if(v===2){g.fillStyle="#7a7a7a";g.fillRect(pad+x*cw,pad+y*cw,cw+0.6,cw+0.6);}}
+  }else{
+    g.strokeStyle="rgba(201,174,58,.35)";g.lineWidth=1;
+    g.beginPath();g.moveTo(S/2,pad);g.lineTo(S/2,S-pad);g.moveTo(pad,S/2);g.lineTo(S-pad,S/2);g.stroke();}
   const px=x=>pad+(x/span)*(S-2*pad),py=y=>pad+(y/span)*(S-2*pad);
-  g.font="bold 13px sans-serif";g.textAlign="center";
+  g.font="bold 16px sans-serif";g.textAlign="center";
   for(const[id,p]of players){if(id===myId)continue;
     const col=OUTFIT_COLORS[(p.outfit&&p.outfit.c)|0]||OUTFIT_COLORS[0];
     g.beginPath();g.arc(px(p.x),py(p.y),p.escaped?7:6,0,7);
@@ -1080,8 +1110,8 @@ function drawMinimap(){
   g.beginPath();g.moveTo(10,0);g.lineTo(-7,-6);g.lineTo(-4,0);g.lineTo(-7,6);g.closePath();
   g.fillStyle=myEscaped?"#ff2a2a":"#ffffff";g.fill();g.lineWidth=2;g.strokeStyle="#000";g.stroke();g.restore();
   g.fillStyle="#ffffff";g.fillText("你",sx,sy-13);
-  // exit hint: not out within 3 minutes -> red dot flashes on the minimap for 3s every minute, marking the exit
-  if(!myEscaped&&elapsed>=180&&(elapsed%60)<3){
+  // exit hint: not out within 3 minutes -> red dot flashes on the minimap for 3s every 15s, marking the exit
+  if(!myEscaped&&elapsed>=180&&((elapsed-180)%15)<3){
     const ex=px(exitPos.x),ey=py(exitPos.y),pulse=0.5+0.5*Math.sin(elapsed*10);
     g.beginPath();g.arc(ex,ey,10+7*pulse,0,7);g.strokeStyle="rgba(255,42,42,"+(0.35+0.55*pulse)+")";g.lineWidth=3;g.stroke();
     g.beginPath();g.arc(ex,ey,6,0,7);g.fillStyle="#ff2a2a";g.fill();g.lineWidth=2;g.strokeStyle="#fff";g.stroke();
@@ -1128,7 +1158,7 @@ function update(dt){
   if(humGain)humGain.gain.value=0.010+0.014*flicker;
   flickT-=dt;if(flickT<=0){flicker=Math.random()<0.12?0.25+Math.random()*0.4:0.92+Math.random()*0.08;flickT=0.05+Math.random()*0.5;}
   items.forEach((it,i)=>{if(!myEscaped&&!it.taken&&Math.hypot(it.x-me.x,it.y-me.y)<0.65){
-    it.taken=true;sanity=Math.min(100,sanity+35);toast("杏仁水！理智 +35");buzz(660,0.15);
+    it.taken=true;statAlmond++;sanity=Math.min(100,sanity+35);toast("杏仁水！理智 +35");buzz(660,0.15);
     send({t:"pickup",item:i});}});
   if(!myEscaped&&Math.hypot(exitPos.x-me.x,exitPos.y-me.y)<1.15){becomeEscaped();if(mode!=="playing")return;}
   for(const[id,p]of players){if(id===myId)continue;
@@ -1140,7 +1170,7 @@ function update(dt){
     for(const[id,p]of players){if(id===myId||p.escaped||p.prot)continue;
       if(Math.hypot(p.x-me.x,p.y-me.y)<0.75){
         send({t:"catch",id:id,by:myId,byName:myName+"（實體）"});
-        toast("你抓到 "+(p.name||"玩家")+" 了！他回出生點繼續逃");
+        statCatch++;toast("你抓到 "+(p.name||"玩家")+" 了！他回出生點繼續逃");
         hunterCd=elapsed+4;buzz(120,0.35);break;}}}
   if(isHost){
     entity.repath-=dt;
@@ -1181,7 +1211,7 @@ function update(dt){
   posT-=dt;if(posT<=0){posT=0.1;send({t:"pos",id:myId,x:+me.x.toFixed(2),y:+me.y.toFixed(2),a:+me.a.toFixed(2),e:myEscaped?1:0,pr:elapsed<protectUntil?1:0});}
   $("sanBar").firstElementChild.style.width=sanity+"%";
   $("staBar").firstElementChild.style.width=stamina+"%";
-  if(!myEscaped&&elapsed>=180&&Math.floor(elapsed/60)>exitHintMin){exitHintMin=Math.floor(elapsed/60);
+  if(!myEscaped&&elapsed>=180&&Math.floor((elapsed-180)/15)>exitHintMin){exitHintMin=Math.floor((elapsed-180)/15);
     toast("出口提示：看右上小地圖的紅點");buzz(880,0.18);}
   drawMinimap();
   $("obj").textContent=(myEscaped?"你已逃出，變成實體：去抓還在迷宮的人":"找到出口")+
@@ -1242,8 +1272,8 @@ function render(){
   }
   const sprites=[];
   items.forEach(it=>{if(!it.taken)sprites.push({x:it.x,y:it.y,tex:bottleTex,scale:0.42,lift:0.28});});
-  sprites.push({x:exitPos.x,y:exitPos.y,tex:exitBeamTex,scale:2.7,lift:0.85,glow:1});
-  sprites.push({x:exitPos.x,y:exitPos.y,tex:exitTex,scale:1.5,lift:0,glow:1,name:"出口",exitLabel:1});
+  sprites.push({x:exitPos.x,y:exitPos.y,tex:exitBeamTex,scale:2.2,lift:0.85,glow:1});
+  sprites.push({x:exitPos.x,y:exitPos.y,tex:exitTex,scale:1.15,lift:0,glow:1,name:"出口",exitLabel:1});
   for(const[id,p]of players)if(id!==myId){
     if(p.escaped)sprites.push({x:p.x,y:p.y,tex:entitySpriteTex||entityTex,scale:1.32,lift:0,name:(p.name||"玩家")+"（實體）",aspect:!!entitySpriteTex,bob:2,walk:1,walkPh:p.walkPhase||0,walkSpd:p.walkSpeed||0,hunter:1});
     else{const otex=outfitTexFor(p.outfit);sprites.push({x:p.x,y:p.y,tex:otex||texFor(id),scale:0.94,lift:0,name:p.name,aspect:!!otex,bob:1});}}
