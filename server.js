@@ -84,7 +84,7 @@ function newCode() {
   return code;
 }
 function rosterOf(room) {
-  return { t: "roster", started: room.started, gameMode: room.gameMode || "normal", ghostId: room.ghostId ?? null,
+  return { t: "roster", started: room.started, gameMode: room.gameMode || "normal", ghostId: room.ghostId ?? null, mazeLevel: room.mazeLevel || "mid",
     players: [...room.players.entries()].map(([id, p]) =>
       ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null, escaped: !!p.escaped })) };
 }
@@ -116,12 +116,12 @@ function handleMessage(conn, m) {
     if (conn.room) return;
     const code = newCode();
     const room = { code, seed: (Math.random() * 1e9) | 0, started: false,
-      players: new Map(), nextId: 1, hostId: 0, taken: new Set(), gunsTaken: new Set(), entity: null, winner: null, gameMode: "normal", ghostId: null };
+      players: new Map(), nextId: 1, hostId: 0, taken: new Set(), gunsTaken: new Set(), entity: null, winner: null, gameMode: "normal", ghostId: null, mazeLevel: "mid" };
     rooms.set(code, room);
     conn.room = room; conn.id = 0;
     room.players.set(0, { socket: conn.socket, name: String(m.name || "房主").slice(0, 16),
       outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6, escaped: false });
-    sendTo(room.players.get(0), { t: "welcome", id: 0, seed: room.seed, started: false, code, host: true, gameMode: room.gameMode, ghostId: room.ghostId });
+    sendTo(room.players.get(0), { t: "welcome", id: 0, seed: room.seed, started: false, code, host: true, gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel });
     sendTo(room.players.get(0), rosterOf(room));
     console.log("room created", code);
     return;
@@ -137,7 +137,7 @@ function handleMessage(conn, m) {
     const player = { socket: conn.socket, name: String(m.name || "玩家").slice(0, 16),
       outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6, escaped: false };
     room.players.set(id, player);
-    sendTo(player, { t: "welcome", id, seed: room.seed, started: room.started, code, host: false, gameMode: room.gameMode, ghostId: room.ghostId });
+    sendTo(player, { t: "welcome", id, seed: room.seed, started: room.started, code, host: false, gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel });
     sendTo(player, rosterOf(room));
     for (const item of room.taken) sendTo(player, { t: "pickup", item });
     for (const gun of room.gunsTaken) sendTo(player, { t: "gunPickup", gun });
@@ -163,17 +163,19 @@ function handleMessage(conn, m) {
       if (conn.id === room.hostId && !room.started) {
         room.gameMode = m.gameMode === "ghost" ? "ghost" : "normal";
         room.ghostId = Number.isInteger(m.ghostId) ? m.ghostId : null;
-        broadcast(room, { t: "modeSel", gameMode: room.gameMode, ghostId: room.ghostId }, conn.id);
+        if (["low","mid","high"].includes(m.mazeLevel)) room.mazeLevel = m.mazeLevel;
+        broadcast(room, { t: "modeSel", gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel }, conn.id);
       }
       break;
     case "start":
       if (conn.id === room.hostId && !room.started) {
         if (m.gameMode) room.gameMode = m.gameMode === "ghost" ? "ghost" : "normal";
         if (Number.isInteger(m.ghostId)) room.ghostId = m.ghostId;
+        if (["low","mid","high"].includes(m.mazeLevel)) room.mazeLevel = m.mazeLevel;
         if (room.gameMode === "ghost" && room.players.has(room.ghostId))
           room.players.get(room.ghostId).escaped = true; // ghost counts as entity hunter from the start
         room.started = true; room.startAt = Date.now();
-        broadcast(room, { t: "start", gameMode: room.gameMode, ghostId: room.ghostId }, conn.id);
+        broadcast(room, { t: "start", gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel }, conn.id);
       }
       break;
     case "ent":

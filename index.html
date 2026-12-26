@@ -17,9 +17,9 @@ button:disabled{opacity:.45}
 #ipShow{font-size:30px;color:#fff2b0;background:#0008;padding:8px 20px;border-radius:10px;border:1px dashed #c9ae3a;margin:8px}
 .small{font-size:13px;color:#b8a868;line-height:1.7;max-width:560px}
 #players{font-size:17px;line-height:1.9;margin:10px}
-#modeRow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
-#modeRow button{min-width:0;width:auto;padding:8px 16px;font-size:15px;opacity:.55}
-#modeRow button.on{opacity:1;background:#7a1a12;border-color:#ff5a3a;color:#ffe0d6}
+#modeRow,#mazeRow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+#modeRow button,#mazeRow button{min-width:0;width:auto;padding:8px 16px;font-size:15px;opacity:.55}
+#modeRow button.on,#mazeRow button.on{opacity:1;background:#7a1a12;border-color:#ff5a3a;color:#ffe0d6}
 #players .pick{cursor:pointer;padding:2px 14px;border-radius:8px}
 #players .pick.ghost{background:rgba(122,26,18,.55);color:#ffb3a0;font-weight:bold}
 #hud{position:absolute;inset:0;pointer-events:none;z-index:5;display:none}
@@ -303,7 +303,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-ac
   <div class="small">iOS 與 Android 都用瀏覽器開這個網址：開房間的人把房間代碼給朋友，朋友輸入代碼加入，不用同一個 Wi-Fi。建議橫向遊玩。別踩黑色液體，會變慢。逃出去的人會變成實體回來抓人，直到所有人都逃出去才結束。第一個玩家變成實體後，原本的實體就會消失。點右上小地圖可放大看自己在哪裡。地圖裡有 16 把槍可撿，每把 5 發子彈，射中實體會把牠傳送到離你最遠的地方。房間裡可選鬼抓人模式：房主選一個人開局直接當鬼抓人，人類小地圖直接顯示路線、看得到鬼。</div>
   <div class="small" id="menuMsg"></div>
   <div class="warn"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 L22 20 H2 Z"/><path d="M12 10 V15"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg>含閃爍燈光 · 建議戴耳機</div>
-  <div id="versionTag">網頁版 v2.0</div>
+  <div id="versionTag">網頁版 v2.1</div>
 </div>
 
 
@@ -324,6 +324,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-ac
   <h1 style="font-size:30px">房間</h1>
   <div id="ipWrap"><div class="sub">把這個房間代碼給朋友，朋友開同一個網址輸入代碼加入：</div><div id="ipShow">-</div></div>
   <div id="modeRow"><button id="modeNormalBtn">一般模式</button><button id="modeGhostBtn">鬼抓人模式</button></div>
+  <div id="mazeRow"><span class="small">迷宮複雜度</span><button id="mazeLowBtn">低</button><button id="mazeMidBtn">中</button><button id="mazeHighBtn">高</button></div>
   <div class="small" id="ghostHint"></div>
   <div id="players"></div>
   <button id="startBtn">開始遊戲</button>
@@ -363,7 +364,13 @@ function mulberry(seed){let t=seed>>>0;return()=>{t+=0x6D2B79F5;let r=Math.imul(
 const MS=65,CS=1.7; // smaller map (65x65), same seed sync for all phones // CS: world units per maze cell -> walls much farther apart, wide rooms/corridors
 const SPAWN={x:1.5*CS,y:1.5*CS};
 let grid=[],exitPos={x:(MS-2.5)*CS,y:(MS-2.5)*CS},items=[],guns=[],pools=[],poolGrid=[],mazeSeed=0;
-function genMaze(seed){
+const MAZE_LEVELS={
+ low:{loop1:0.55,open:0.22,rooms:18,stubBatches:2,stubs:5,pillars:60,loop2:0.60,deadKeep:0.15},
+ mid:{loop1:0.38,open:0.16,rooms:14,stubBatches:4,stubs:8,pillars:90,loop2:0.45,deadKeep:0.35},
+ high:{loop1:0.10,open:0.05,rooms:6,stubBatches:7,stubs:11,pillars:120,loop2:0.12,deadKeep:0.80}};
+let mazeLevel="mid"; // host picks maze complexity in the room: low / mid / high
+function genMaze(seed,level){
+  const P=MAZE_LEVELS[level]||MAZE_LEVELS.mid;
   mazeSeed=seed;
   const rnd=mulberry(seed);grid=Array.from({length:MS},()=>Array(MS).fill(1));
   const stack=[[1,1]];grid[1][1]=0;
@@ -372,16 +379,16 @@ function genMaze(seed){
   // loops: knock down some walls between two corridors -> ring routes / more forks (not one forced path)
   for(let y=1;y<MS-1;y++)for(let x=1;x<MS-1;x++){if(grid[y][x]!==1)continue;
     const h=grid[y][x-1]===0&&grid[y][x+1]===0,v=grid[y-1][x]===0&&grid[y+1][x]===0;
-    if((h||v)&&rnd()<0.38)grid[y][x]=0;}
+    if((h||v)&&rnd()<P.loop1)grid[y][x]=0;}
   // sparse random openings only (was 0.32): keep corridors maze-like instead of one open hall
-  for(let i=0;i<MS*MS*0.16;i++){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);grid[y][x]=0;}
-  for(let i=0;i<14;i++){const w=3+((rnd()*3)|0),x=2+((rnd()*(MS-2-w))|0),y=2+((rnd()*(MS-2-w))|0);
+  for(let i=0;i<MS*MS*P.open;i++){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);grid[y][x]=0;}
+  for(let i=0;i<P.rooms;i++){const w=3+((rnd()*3)|0),x=2+((rnd()*(MS-2-w))|0),y=2+((rnd()*(MS-2-w))|0);
     for(let dy=0;dy<w;dy++)for(let dx=0;dx<w;dx++)grid[y+dy][x+dx]=0;}
   // wall stubs: short wall runs inside open areas -> dead ends, detours, broken sight lines.
   // Placed in batches; a batch is reverted if it would seal off >10% of open cells.
-  for(let batch=0;batch<4;batch++){
+  for(let batch=0;batch<P.stubBatches;batch++){
     const snap=grid.map(r=>r.slice());
-    for(let i=0;i<8;i++){const horiz=rnd()<0.5,len=3+((rnd()*5)|0);
+    for(let i=0;i<P.stubs;i++){const horiz=rnd()<0.5,len=3+((rnd()*5)|0);
       const x=3+((rnd()*(MS-6-len))|0),y=3+((rnd()*(MS-6-len))|0);
       if(x<7&&y<7)continue;
       for(let k=0;k<len;k++){const cx=horiz?x+k:x,cy=horiz?y:y+k;
@@ -394,9 +401,9 @@ function genMaze(seed){
   // pillars: isolated columns in open areas (grid=2) -> open hall feeling, ring stays walkable
   let pillars=0;
   // batched like wall stubs: revert a batch if pillars would seal off >8% of open cells
-  for(let batch=0;batch<8&&pillars<90;batch++){
+  for(let batch=0;batch<8&&pillars<P.pillars;batch++){
     const snap=grid.map(r=>r.slice());let added=0;
-    for(let i=0;i<2600&&added<24&&pillars+added<90;i++){const x=2+((rnd()*(MS-4))|0),y=2+((rnd()*(MS-4))|0);
+    for(let i=0;i<2600&&added<24&&pillars+added<P.pillars;i++){const x=2+((rnd()*(MS-4))|0),y=2+((rnd()*(MS-4))|0);
       if(x<4&&y<4)continue;
       if(grid[y][x]!==0)continue;
       // pillar only where you can walk around it: cross neighbours open + most of ring open
@@ -433,13 +440,13 @@ function genMaze(seed){
   { // extra interconnect: more ring routes, fewer dead ends / diagonal pinches, so passages link up as much as possible
     for(let y=1;y<MS-1;y++)for(let x=1;x<MS-1;x++){if(grid[y][x]!==1)continue;
       const h=grid[y][x-1]===0&&grid[y][x+1]===0,v=grid[y-1][x]===0&&grid[y+1][x]===0;
-      if((h||v)&&rnd()<0.45)grid[y][x]=0;}
+      if((h||v)&&rnd()<P.loop2)grid[y][x]=0;}
     for(let y=1;y<MS-1;y++)for(let x=1;x<MS-1;x++){ // diagonal pinch (only corner-touching): open one side so it is walkable
       if(grid[y][x]===0&&grid[y+1][x+1]===0&&grid[y][x+1]>=1&&grid[y+1][x]>=1)grid[y][x+1]=0;
       if(grid[y][x+1]===0&&grid[y+1][x]===0&&grid[y][x]>=1&&grid[y+1][x+1]>=1)grid[y][x]=0;}
     for(let y=2;y<MS-2;y++)for(let x=2;x<MS-2;x++){if(grid[y][x]!==0)continue;
       const nb=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>grid[y+dy][x+dx]===0);
-      if(nb.length!==1||rnd()<0.35)continue; // connect most dead ends into loops, keep a few
+      if(nb.length!==1||rnd()<P.deadKeep)continue; // connect most dead ends into loops, keep a few
       const opts=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>grid[y+dy][x+dx]>=1&&grid[y+2*dy]&&grid[y+2*dy][x+2*dx]===0);
       if(opts.length){const[dx,dy]=opts[(rnd()*opts.length)|0];grid[y+dy][x+dx]=0;}}
     grid[1][1]=0;grid[1][2]=0;grid[2][1]=0;grid[2][2]=0;
@@ -930,12 +937,12 @@ function connectWS(firstMsg,onFail){
   ws.onerror=()=>{if(!opened)onFail("連不上伺服器，請確認網址是部署後的 https 網址");};
   ws.onclose=()=>{if(mode!=="menu"&&mode!=="ended"){alert("跟伺服器的連線斷了");location.reload();}};
 }
-function rosterMsg(){return{t:"roster",started:started,gameMode:gameMode,ghostId:ghostId,players:[...players.entries()].map(([id,p])=>({id:id,name:p.name,x:p.x,y:p.y,a:p.a,outfit:p.outfit||null,escaped:!!p.escaped}))};}
+function rosterMsg(){return{t:"roster",started:started,gameMode:gameMode,ghostId:ghostId,mazeLevel:mazeLevel,players:[...players.entries()].map(([id,p])=>({id:id,name:p.name,x:p.x,y:p.y,a:p.a,outfit:p.outfit||null,escaped:!!p.escaped}))};}
 
 window.onNetStatus=function(s){};
 window.onNet=function(str){
   let m;try{m=JSON.parse(str);}catch(e){return;}
-  if(m.t==="welcome"){myId=m.id;seed=m.seed;started=!!m.started;if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;roomCode=m.code||roomCode;isHost=!!m.host;$("ipShow").textContent=roomCode;
+  if(m.t==="welcome"){myId=m.id;seed=m.seed;started=!!m.started;if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;if(m.mazeLevel)mazeLevel=m.mazeLevel;roomCode=m.code||roomCode;isHost=!!m.host;$("ipShow").textContent=roomCode;
     players.set(myId,{name:myName,x:SPAWN.x,y:SPAWN.y,a:0.6,tx:SPAWN.x,ty:SPAWN.y,ta:0.6,outfit:myOutfit});
     send({t:"hello",id:myId,name:myName,outfit:myOutfit});
     showLobby(isHost);
@@ -943,10 +950,10 @@ window.onNet=function(str){
   }
   else if(m.t==="join"){if(isHost){items.forEach((it,i)=>{if(it.taken)send({t:"pickup",item:i});});guns.forEach((g,i)=>{if(g.taken)send({t:"gunPickup",gun:i});});send(rosterMsg());send({t:"hello",id:0,name:myName,outfit:myOutfit});refreshLobby();}}
   else if(m.t==="hello"){const p=players.get(m.id)||{x:SPAWN.x,y:SPAWN.y,a:0.6,tx:SPAWN.x,ty:SPAWN.y,ta:0.6};p.name=m.name;if(m.outfit)p.outfit=m.outfit;if(m.escaped)p.escaped=true;players.set(m.id,p);refreshAiGone();refreshLobby();}
-  else if(m.t==="modeSel"){gameMode=m.gameMode||"normal";ghostId=(m.ghostId===undefined?null:m.ghostId);refreshLobby();}
-  else if(m.t==="roster"){if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;for(const q of m.players){const p=players.get(q.id)||{};Object.assign(p,{name:q.name,x:q.x,y:q.y,a:q.a,tx:q.x,ty:q.y,ta:q.a,outfit:q.outfit||p.outfit,escaped:!!q.escaped});players.set(q.id,p);}refreshAiGone();refreshLobby();}
+  else if(m.t==="modeSel"){gameMode=m.gameMode||"normal";ghostId=(m.ghostId===undefined?null:m.ghostId);if(m.mazeLevel)mazeLevel=m.mazeLevel;refreshLobby();}
+  else if(m.t==="roster"){if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;if(m.mazeLevel)mazeLevel=m.mazeLevel;for(const q of m.players){const p=players.get(q.id)||{};Object.assign(p,{name:q.name,x:q.x,y:q.y,a:q.a,tx:q.x,ty:q.y,ta:q.a,outfit:q.outfit||p.outfit,escaped:!!q.escaped});players.set(q.id,p);}refreshAiGone();refreshLobby();}
   else if(m.t==="leave"){const p=players.get(m.id);players.delete(m.id);if(p&&mode==="playing")toast(p.name+" 離開了");refreshLobby();checkAllEscaped();}
-  else if(m.t==="start"){if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;if(!started){started=true;beginGame();}}
+  else if(m.t==="start"){if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;if(m.mazeLevel)mazeLevel=m.mazeLevel;if(!started){started=true;beginGame();}}
   else if(m.t==="pos"){const p=players.get(m.id);if(p){p.tx=m.x;p.ty=m.y;p.ta=m.a;if(m.e)p.escaped=true;p.prot=!!m.pr;}
     else players.set(m.id,{name:"玩家"+m.id,x:m.x,y:m.y,a:m.a,tx:m.x,ty:m.y,ta:m.a,escaped:!!m.e,prot:!!m.pr});refreshAiGone();}
   else if(m.t==="ent"){if(!isHost&&!refreshAiGone()){entity.tx=m.x;entity.ty=m.y;}}
@@ -968,15 +975,19 @@ function refreshLobby(){
   $("modeNormalBtn").classList.toggle("on",gameMode!=="ghost");
   $("modeGhostBtn").classList.toggle("on",gameMode==="ghost");
   $("modeNormalBtn").disabled=!isHost;$("modeGhostBtn").disabled=!isHost;
+  $("mazeLowBtn").classList.toggle("on",mazeLevel==="low");
+  $("mazeMidBtn").classList.toggle("on",mazeLevel==="mid");
+  $("mazeHighBtn").classList.toggle("on",mazeLevel==="high");
+  $("mazeLowBtn").disabled=!isHost;$("mazeMidBtn").disabled=!isHost;$("mazeHighBtn").disabled=!isHost;
   $("ghostHint").textContent=gameMode==="ghost"?(isHost?"鬼抓人模式：點下面名字選誰當鬼，鬼開局直接抓人，人類小地圖直接顯示路線、看得到鬼。":"鬼抓人模式：房主選一個人當鬼，鬼開局直接抓人。"):"";
   $("players").innerHTML=[...players.entries()].map(([id,p])=>
     '<div class="pick'+(gameMode==="ghost"&&id===ghostId?" ghost":"")+'" data-id="'+id+'">'+(id===0?"[主機] ":"")+escapeHtml(p.name||("玩家"+id))+(id===myId?"（你）":"")+(gameMode==="ghost"&&id===ghostId?"（鬼）":"")+"</div>").join("");
   if(isHost&&gameMode==="ghost")document.querySelectorAll("#players .pick").forEach(el=>el.onclick=()=>{
-    ghostId=+el.dataset.id;send({t:"modeSel",gameMode:gameMode,ghostId:ghostId});refreshLobby();});
+    ghostId=+el.dataset.id;send({t:"modeSel",gameMode:gameMode,ghostId:ghostId,mazeLevel:mazeLevel});refreshLobby();});
 }
 function setGameMode(m){if(!isHost)return;gameMode=m;
   if(gameMode==="ghost"&&(ghostId===null||!players.has(ghostId)))ghostId=myId;
-  send({t:"modeSel",gameMode:gameMode,ghostId:ghostId});refreshLobby();}
+  send({t:"modeSel",gameMode:gameMode,ghostId:ghostId,mazeLevel:mazeLevel});refreshLobby();}
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function showLobby(host){
@@ -1006,14 +1017,19 @@ $("soloBtn").onclick=()=>{
 };
 $("outfitBtn").onclick=()=>{$("menu").classList.add("hidden");$("outfitPanel").classList.remove("hidden");refreshOutfitUI();};
 $("outfitBack").onclick=()=>{$("outfitPanel").classList.add("hidden");$("menu").classList.remove("hidden");};
+function setMazeLevel(l){if(!isHost)return;mazeLevel=l;
+  send({t:"modeSel",gameMode:gameMode,ghostId:ghostId,mazeLevel:mazeLevel});refreshLobby();}
+$("mazeLowBtn").onclick=()=>setMazeLevel("low");
+$("mazeMidBtn").onclick=()=>setMazeLevel("mid");
+$("mazeHighBtn").onclick=()=>setMazeLevel("high");
 $("modeNormalBtn").onclick=()=>setGameMode("normal");
 $("modeGhostBtn").onclick=()=>setGameMode("ghost");
-$("startBtn").onclick=()=>{if(gameMode==="ghost"&&players.size<2){$("lobbyMsg").textContent="鬼抓人模式至少要 2 個人，一個當鬼、其他人逃。";return;}started=true;send({t:"start",gameMode:gameMode,ghostId:ghostId});beginGame();};
+$("startBtn").onclick=()=>{if(gameMode==="ghost"&&players.size<2){$("lobbyMsg").textContent="鬼抓人模式至少要 2 個人，一個當鬼、其他人逃。";return;}started=true;send({t:"start",gameMode:gameMode,ghostId:ghostId,mazeLevel:mazeLevel});beginGame();};
 $("leaveBtn").onclick=()=>{try{if(ws)ws.close();}catch(e){}location.reload();};
 $("againBtn").onclick=()=>{try{if(ws)ws.close();}catch(e){}location.reload();};
 
 function beginGame(){
-  genMaze(seed);
+  genMaze(seed,mazeLevel);
   me={x:SPAWN.x,y:SPAWN.y,a:0.25};sanity=100;myEscaped=false;aiGone=(gameMode==="ghost");escapeTime=0;protectUntil=0;hunterCd=0;exitHintMin=-1;statCaught=0;statCatch=0;statAlmond=0;ammo=0;mapBig=false;$("minimap").classList.remove("big");$("minimap").width=260;$("minimap").height=260;updateShootBtn();
   for(const[id,p]of players){p.escaped=(gameMode==="ghost"&&id===ghostId);p.prot=false;p.walkPhase=0;}joyVec={x:0,y:0};sprinting=false;lastT=performance.now();stamina=100;elapsed=0;startTime=performance.now();
   entity={x:exitPos.x,y:SPAWN.y,path:[],pi:0,repath:0,tx:exitPos.x,ty:SPAWN.y};
@@ -1261,10 +1277,10 @@ function drawMinimap(){
   // self: arrow pointing facing direction
   const sx=px(me.x),sy=py(me.y);
   g.save();g.translate(sx,sy);g.rotate(me.a);
-  g.beginPath();g.moveTo(11*k,0);g.lineTo(-8*k,-7*k);g.lineTo(-4*k,0);g.lineTo(-8*k,7*k);g.closePath();
+  g.beginPath();g.moveTo(7*k,0);g.lineTo(-5*k,-4.5*k);g.lineTo(-2.5*k,0);g.lineTo(-5*k,4.5*k);g.closePath();
   g.fillStyle=myEscaped?"#ff2a2a":"#ffffff";g.fill();g.lineWidth=2;g.strokeStyle="#000";g.stroke();g.restore();
-  g.beginPath();g.arc(sx,sy,13*k,0,7);g.strokeStyle="rgba(255,255,255,.75)";g.lineWidth=2*k;g.stroke();
-  g.fillStyle="#ffffff";g.fillText("你",sx,sy-16*k);
+  g.beginPath();g.arc(sx,sy,8.5*k,0,7);g.strokeStyle="rgba(255,255,255,.75)";g.lineWidth=2*k;g.stroke();
+  g.fillStyle="#ffffff";g.fillText("你",sx,sy-12*k);
   // exit hint: not out within 3 minutes -> red dot flashes on the minimap for 3s every 15s, marking the exit
   if(!myEscaped&&elapsed>=(gameMode==="ghost"?0:180)&&((elapsed-(gameMode==="ghost"?0:180))%15)<3){
     const ex=px(exitPos.x),ey=py(exitPos.y),pulse=0.5+0.5*Math.sin(elapsed*10);
