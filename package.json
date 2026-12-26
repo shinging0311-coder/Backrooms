@@ -1,0 +1,8 @@
+{
+  "name": "backrooms-web",
+  "version": "1.0.0",
+  "description": "Backrooms 網頁連線版（iOS / Android 瀏覽器共玩）",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
