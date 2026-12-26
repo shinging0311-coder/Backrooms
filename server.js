@@ -1,5 +1,8 @@
 // Backrooms 網頁連線版伺服器 — 零依賴 Node.js（不用 npm install）
-// 同一個程式同時提供網頁（public/）與 WebSocket 連線（/ws）
+// 同一個程式同時提供網頁與 WebSocket 連線（/ws）
+// 支援兩種檔案結構：public/index.html + public/sprites/*.png，
+// 或全部平放在根目錄（index.html、entity.png、menu-bg.jpg、player.png 與 server.js 同層，
+// index 內的 sprites/menu-bg.jpg 會自動對應到根目錄的 menu-bg.jpg）
 // 本機： node server.js   → http://localhost:3000
 // 部署： Render / Railway 等平台直接跑 npm start，PORT 由平台提供
 "use strict";
@@ -13,15 +16,35 @@ const PUBLIC = path.join(__dirname, "public");
 const MIME = { ".html": "text/html; charset=utf-8", ".jpg": "image/jpeg", ".png": "image/png",
   ".js": "text/javascript", ".css": "text/css", ".wav": "audio/wav", ".ico": "image/x-icon" };
 
+// 只提供網頁與圖片等靜態檔，不外露 server.js / package.json 等伺服器檔案
+const SERVE_EXT = new Set([".html", ".jpg", ".jpeg", ".png", ".css", ".wav", ".ico"]);
+function resolveStatic(urlPath) {
+  const base = path.basename(urlPath);
+  const candidates = [
+    path.join(PUBLIC, urlPath),                 // public/ 結構
+    path.join(__dirname, urlPath),              // 根目錄平放
+    path.join(__dirname, base),                 // sprites/menu-bg.jpg -> 根目錄 menu-bg.jpg
+    path.join(PUBLIC, base),
+    path.join(PUBLIC, "sprites", base),         // /menu-bg.jpg -> public/sprites/menu-bg.jpg
+  ];
+  for (const c of candidates) {
+    const file = path.normalize(c);
+    if (!file.startsWith(__dirname)) continue;  // 防目錄穿越
+    if (!SERVE_EXT.has(path.extname(file).toLowerCase())) continue;
+    try { if (fs.statSync(file).isFile()) return file; } catch (e) {}
+  }
+  return null;
+}
+
 const server = http.createServer((req, res) => {
   let urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
   if (urlPath === "/health") { res.writeHead(200, { "Content-Type": "text/plain" }); return res.end("ok"); }
   if (urlPath === "/") urlPath = "/index.html";
-  const file = path.normalize(path.join(PUBLIC, urlPath));
-  if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end("forbidden"); }
+  const file = resolveStatic(urlPath);
+  if (!file) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("找不到檔案"); }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("找不到檔案"); }
-    res.writeHead(200, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream",
+    res.writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream",
       "Cache-Control": "no-cache" });
     res.end(data);
   });
