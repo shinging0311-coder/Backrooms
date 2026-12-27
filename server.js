@@ -14,10 +14,10 @@ const crypto = require("crypto");
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, "public");
 const MIME = { ".html": "text/html; charset=utf-8", ".jpg": "image/jpeg", ".png": "image/png",
-  ".js": "text/javascript", ".css": "text/css", ".wav": "audio/wav", ".ico": "image/x-icon" };
+  ".js": "text/javascript", ".css": "text/css", ".wav": "audio/wav", ".ico": "image/x-icon", ".mp4": "video/mp4" };
 
 // 只提供網頁與圖片等靜態檔，不外露 server.js / package.json 等伺服器檔案
-const SERVE_EXT = new Set([".html", ".jpg", ".jpeg", ".png", ".css", ".wav", ".ico"]);
+const SERVE_EXT = new Set([".html", ".jpg", ".jpeg", ".png", ".css", ".wav", ".ico", ".mp4"]);
 function resolveStatic(urlPath) {
   const base = path.basename(urlPath);
   const candidates = [
@@ -97,10 +97,33 @@ const server = http.createServer((req, res) => {
   if (urlPath === "/") urlPath = "/index.html";
   const file = resolveStatic(urlPath);
   if (!file) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("找不到檔案"); }
+  const ext = path.extname(file).toLowerCase();
+  const type = MIME[ext] || "application/octet-stream";
+  if (ext === ".mp4") { // caught videos: stream with Range support (mobile browsers require it), cache hard (client uses ?v= cache-buster)
+    fs.stat(file, (err, st) => {
+      if (err) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("找不到檔案"); }
+      const range = req.headers.range;
+      const m = range && /^bytes=(\d*)-(\d*)$/.exec(range);
+      if (m && (m[1] !== "" || m[2] !== "")) {
+        let start = m[1] === "" ? Math.max(0, st.size - (+m[2] || 0)) : +m[1];
+        let end = m[1] === "" || m[2] === "" ? st.size - 1 : Math.min(+m[2], st.size - 1);
+        if (start > end || start >= st.size) {
+          res.writeHead(416, { "Content-Range": "bytes */" + st.size }); return res.end();
+        }
+        res.writeHead(206, { "Content-Type": type, "Accept-Ranges": "bytes",
+          "Content-Range": "bytes " + start + "-" + end + "/" + st.size,
+          "Content-Length": end - start + 1, "Cache-Control": "public, max-age=604800" });
+        return fs.createReadStream(file, { start, end }).pipe(res);
+      }
+      res.writeHead(200, { "Content-Type": type, "Accept-Ranges": "bytes",
+        "Content-Length": st.size, "Cache-Control": "public, max-age=604800" });
+      return fs.createReadStream(file).pipe(res);
+    });
+    return;
+  }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("找不到檔案"); }
-    res.writeHead(200, { "Content-Type": MIME[path.extname(file).toLowerCase()] || "application/octet-stream",
-      "Cache-Control": "no-cache" });
+    res.writeHead(200, { "Content-Type": type, "Cache-Control": "no-cache" });
     res.end(data);
   });
 });
@@ -474,7 +497,7 @@ function handleMessage(conn, m) {
             addScore("catches", catcher.name);
           }
         }
-        broadcast(room, { t: "catch", id: m.id, by: byId,
+        broadcast(room, { t: "catch", id: m.id, by: byId, kind: Number.isInteger(m.kind) && m.kind >= 0 && m.kind <= 4 ? m.kind : 0,
           byName: String(m.byName || "實體").slice(0, 24),
           victimName: String(m.victimName || "").slice(0, 24), credit: m.credit ? 1 : 0 }, conn.id);
         if (room.gameMode === "duel" && room.duel && room.duel.phase === "play" &&
