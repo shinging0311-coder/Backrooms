@@ -826,7 +826,7 @@ body.poolTheme #menuShade{background:linear-gradient(90deg,rgba(3,18,24,.88) 0%,
   </div><div id="menuScrollHint">滑動選擇 ↓</div></div>
   <div id="howWrap"><div id="landscapeHint">可以橫著玩</div>
   <button id="howBtn" type="button"><span class="howQ">?</span><span class="menuTxt"><span class="menuMain">How to play</span><span class="menuSub" id="howSub">操作與生存指南</span></span><span class="menuChev">›</span></button></div>
-  <div id="versionTag">網頁版 v7.11</div>
+  <div id="versionTag">網頁版 v7.12</div>
 </div>
 
 
@@ -888,7 +888,7 @@ body.poolTheme #menuShade{background:linear-gradient(90deg,rgba(3,18,24,.88) 0%,
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const WEB_VERSION="v7.11"; // single source: menu tag is set from here, never hard-code elsewhere
+const WEB_VERSION="v7.12"; // single source: menu tag is set from here, never hard-code elsewhere
 // ---------- i18n: 繁體中文 / English / 日本語 (saved locally) ----------
 let LANG="zh";try{const _l=localStorage.getItem("backrooms-lang");if(_l==="en"||_l==="ja"||_l==="zh")LANG=_l;}catch(e){}
 const I18N={
@@ -1227,8 +1227,9 @@ function poolAt(x,y){const gx=Math.floor(x/CS),gy=Math.floor(y/CS);
   const d=ex*ex+ey*ey;return d<1?{pool:q,d:d}:null;}
 
 // ---------- procedural textures (Uint32 ABGR) ----------
-function makeTex(w,h,fn){const t=new Uint32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const[r,g,b,a]=fn(x/w,y/h,x,y);
-  t[y*w+x]=(((a===undefined?255:a))<<24)|((b|0)<<16)|((g|0)<<8)|(r|0);}return{t,w,h};}
+function makeTex(w,h,fn){const t=new Uint32Array(w*h);const cl=v=>v<0?0:v>255?255:v|0; // v7.12 clamp channels: near-white pool tiles multiplied past 255 and wrapped (blue->~0 = red/yellow/black glitch blocks)
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const[r,g,b,a]=fn(x/w,y/h,x,y);
+  t[y*w+x]=(cl(a===undefined?255:a)<<24)|(cl(b)<<16)|(cl(g)<<8)|cl(r);}return{t,w,h};}
 const noise=(x,y,s)=>{const v=Math.sin(x*127.1*s+y*311.7*s)*43758.5453;return v-Math.floor(v);};
 function wallBase(u,v,x,y){let r=196,g=172,b=92;
   const stripe=((x%16)<8)?1:0.93;r*=stripe;g*=stripe;b*=stripe;
@@ -1334,7 +1335,7 @@ MURAL_IMGS.forEach((uri,i)=>{const img=new Image();img.onload=()=>{try{
       const f=a>0?1-(1-pat*stripe)*0.7:1; // wallpaper pattern shows through the paint
       const ir=Math.max(10,r*0.5),ig=Math.max(6,gg*0.42),ib=Math.max(7,b*0.42);
       const R=(bg[0]*(1-a)+ir*a)*f,G=(bg[1]*(1-a)+ig*a)*f,B=(bg[2]*(1-a)+ib*a)*f;
-      t[py*256+px]=(255<<24)|((B|0)<<16)|((G|0)<<8)|(R|0);}}return t;};
+      t[py*256+px]=(255<<24)|(Math.max(0,Math.min(255,B|0))<<16)|(Math.max(0,Math.min(255,G|0))<<8)|Math.max(0,Math.min(255,R|0));}}return t;};
   wallTexes[2+i]={t:buildMural(0),w:256,h:384,mural:1};
   // v7.8: murals are backrooms-only, pool walls stay clean
   }catch(e){}};img.src=uri;});
@@ -2996,7 +2997,7 @@ let img=null,buf=null,zbuf=null;
 let shadeFog=null; // v7.6 pool bluish-white fog colour (null = fade to black)
 function shade(c,f){let r=(c&255)*f,g=((c>>8)&255)*f,b=((c>>16)&255)*f;
   if(shadeFog&&f<1){const k=(1-f)*0.85;r+=shadeFog[0]*k;g+=shadeFog[1]*k;b+=shadeFog[2]*k;}
-  return(255<<24)|(Math.min(255,b)<<16)|(Math.min(255,g)<<8)|Math.min(255,r);}
+  return(255<<24)|(Math.max(0,Math.min(255,b|0))<<16)|(Math.max(0,Math.min(255,g|0))<<8)|Math.max(0,Math.min(255,r|0));}
 function viewDist(){if(mode!=="playing")return 15;const bo=elapsed<blackoutUntil;if(myEscaped)return bo?15:17;return bo?(myLight?13:4):(myLight?23:5.5);} // blackout: flashlight only; ghost sees a bit better in the dark // flashlight on sees far; off barely sees the road
 
 // ---- first-person swinging hands: detailed image sprites (human + each monster) ----
