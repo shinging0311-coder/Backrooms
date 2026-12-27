@@ -170,7 +170,7 @@ function rosterOf(room) {
   return { t: "roster", public: !!room.public, started: room.started, gameMode: room.gameMode || "normal", ghostId: room.ghostId ?? null, mazeLevel: room.mazeLevel || "mid", infectMode: room.infectMode !== false,
     ghostRandom: !!room.ghostRandom, votes: Object.fromEntries(room.votes), voteCounts: voteCounts(room),
     players: [...room.players.entries()].map(([id, p]) =>
-      ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null, escaped: !!p.escaped, done: !!p.done, light: p.light !== false, sk: p.sk || 0, gun: !!p.gun })) };
+      ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null, escaped: !!p.escaped, done: !!p.done, light: p.light !== false, sk: p.sk || 0, gun: p.gunCode || 0, jumpZ: p.jumpZ || 0 })) };
 }
 function broadcast(room, obj, exceptId) {
   const text = JSON.stringify(obj);
@@ -179,6 +179,16 @@ function broadcast(room, obj, exceptId) {
 function sendTo(player, obj) { wsSend(player.socket, JSON.stringify(obj)); }
 
 const PUBLIC_MAX = 8;          // 公開配對一房最多 8 人，滿 2 人後房主按開始按鈕手動開始
+// Respawn weapon (Normal + Ghost modes only): >5 player ghosts -> Gatling 50 (priority);
+// exactly 1 human remaining -> AK-47 15. AI entity is NOT counted as a ghost. Solo (1 player) gets nothing.
+function respawnWeaponFor(room) {
+  if (!room || room.gameMode === "duel" || room.players.size < 2) return null;
+  let humans = 0, ghosts = 0;
+  for (const p of room.players.values()) { if (p.escaped) ghosts++; else if (!p.done) humans++; }
+  if (ghosts > 5) return "gatling";
+  if (humans === 1) return "ak";
+  return null;
+}
 const DUEL_PICK_MS = 10000, DUEL_ROUND_MS = 180000; // 1v1: 10s to pick entity, 3:00 per round, timeout = ghost wins the round
 function duelPickMsg(room, extra) {
   const d = room.duel;
@@ -366,8 +376,9 @@ function handleMessage(conn, m) {
       if (m.d) me.done = true;
       if (m.lt !== undefined) me.light = !!m.lt; // flashlight on/off: ghosts hide light-off humans on minimap
       if (Number.isInteger(m.sk)) me.sk = m.sk & 7; // ghost skill state: 1 puddle, 2 phase, 4 dash
-      me.gun = !!m.gn; // holding a gun: others see the gun pose
-      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a, e: me.escaped ? 1 : 0, d: me.done ? 1 : 0, pr: m.pr ? 1 : 0, tp: m.tp ? 1 : 0, lt: me.light === false ? 0 : 1, sk: me.sk || 0, gn: me.gun ? 1 : 0 }, conn.id); // tp: teleport snap (caught / shot), do not slide
+      me.gunCode = [0, 1, 2, 3].includes(m.gn) ? m.gn : (m.gn ? 1 : 0); // 0 none, 1 pistol, 2 AK-47, 3 Gatling
+      me.jumpZ = Math.max(0, Math.min(0.6, +m.jz || 0)); // jump height sync (visual only)
+      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a, e: me.escaped ? 1 : 0, d: me.done ? 1 : 0, pr: m.pr ? 1 : 0, tp: m.tp ? 1 : 0, lt: me.light === false ? 0 : 1, sk: me.sk || 0, gn: me.gunCode, jz: me.jumpZ }, conn.id); // tp: teleport snap (caught / shot), do not slide
       break;
     case "modeSel":
       if (conn.id === room.hostId && !room.started) {
@@ -442,6 +453,19 @@ function handleMessage(conn, m) {
       }
       break;
     }
+    case "emote":
+      // v7.1 human-only emotes （招手/挑釁/跳舞）: ghosts/done players are rejected server-side
+      if (room.started && !me.escaped && !me.done && Number.isInteger(m.emote) && m.emote >= 0 && m.emote <= 2) {
+        const now = Date.now();
+        if (now - (me.lastEmoteAt || 0) >= 400) { // light rate limit, no emote spam
+          me.lastEmoteAt = now;
+          broadcast(room, { t: "emote", id: conn.id, emote: m.emote }, conn.id);
+        }
+      }
+      break;
+    case "emoteCancel":
+      if (!me.escaped && !me.done) broadcast(room, { t: "emoteCancel", id: conn.id }, conn.id);
+      break;
     case "skill":
       // ghost skill event (dash/puddle/roar/phase/teleport): only entity hunters may use skills
       if ((me.escaped || conn.id === room.ghostId) && Number.isInteger(m.kind) && m.kind >= 0 && m.kind <= 4)
@@ -497,6 +521,8 @@ function handleMessage(conn, m) {
             addScore("catches", catcher.name);
           }
         }
+        if (victim && !victim.escaped && !victim.done && room.gameMode !== "duel")
+          sendTo(victim, { t: "respawnGun", weapon: respawnWeaponFor(room) }); // granted on respawn after caught video
         broadcast(room, { t: "catch", id: m.id, by: byId, kind: Number.isInteger(m.kind) && m.kind >= 0 && m.kind <= 4 ? m.kind : 0,
           byName: String(m.byName || "實體").slice(0, 24),
           victimName: String(m.victimName || "").slice(0, 24), credit: m.credit ? 1 : 0 }, conn.id);
