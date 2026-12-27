@@ -770,7 +770,7 @@ body:not(.ghostHud) #shootBtn{border-color:rgba(216,185,58,.85)}
   </div><div id="menuScrollHint">滑動選擇 ↓</div></div>
   <div id="howWrap"><div id="landscapeHint">可以橫著玩</div>
   <button id="howBtn" type="button"><span class="howQ">?</span><span class="menuTxt"><span class="menuMain">How to play</span><span class="menuSub" id="howSub">操作與生存指南</span></span><span class="menuChev">›</span></button></div>
-  <div id="versionTag">網頁版 v6.8</div>
+  <div id="versionTag">網頁版 v6.9</div>
 </div>
 
 
@@ -831,7 +831,7 @@ body:not(.ghostHud) #shootBtn{border-color:rgba(216,185,58,.85)}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const WEB_VERSION="v6.8"; // single source: menu tag is set from here, never hard-code elsewhere
+const WEB_VERSION="v6.9"; // single source: menu tag is set from here, never hard-code elsewhere
 // ---------- i18n: 繁體中文 / English / 日本語 (saved locally) ----------
 let LANG="zh";try{const _l=localStorage.getItem("backrooms-lang");if(_l==="en"||_l==="ja"||_l==="zh")LANG=_l;}catch(e){}
 const I18N={
@@ -2230,8 +2230,20 @@ function playSnd(name,vol,pan){try{initAudio();if(AC&&AC.state==="suspended")AC.
     else{src.connect(g);g.connect(AC.destination);}
     src.start();});
  }catch(e){}}
-document.addEventListener("pointerdown",e=>{const b=e.target.closest?e.target.closest("button"):null;
-  if(b&&b.id!=="shootBtn"&&b.id!=="skillBtn")playSnd("click",0.9);},true); // button click sound on all UI buttons
+// button click sound ONLY on actual buttons (never screen/joystick/look taps).
+// Menus: fire on click (real activation) so sliding/scrolling the menu is silent.
+// In game: fire on touch/pointer down for instant feedback (touch pointerdown is
+// unreliable in some phone WebViews, so listen to both, deduped per button).
+// Shoot/skill keep their own sounds, no click overlay.
+let _btnSndEl=null,_btnSndT=0;
+function btnClickSnd(e){const b=e.target&&e.target.closest?e.target.closest("button,#minimap"):null;
+  if(!b||b.id==="shootBtn"||b.id==="skillBtn"||b.disabled)return;
+  const now=performance.now();
+  if(_btnSndEl===b&&now-_btnSndT<450)return; // pointerdown+touchstart+click = one sound
+  _btnSndEl=b;_btnSndT=now;playSnd("click",0.9);}
+document.addEventListener("pointerdown",e=>{if(mode==="playing")btnClickSnd(e);},true);
+document.addEventListener("touchstart",e=>{if(mode==="playing")btnClickSnd(e);},{capture:true,passive:true});
+document.addEventListener("click",e=>{if(mode!=="playing")btnClickSnd(e);},true);
 let heartT=0;
 
 const joy=$("joy"),knob=$("joyKnob");let joyId=null,lookId=null,lookLast=null,joyCenter=null;
