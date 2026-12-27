@@ -601,19 +601,141 @@ button,input{font-family:inherit}
 @media (max-aspect-ratio:1/1){
  .outfitWrap.humanOnly #outfitStage{padding-right:0}
  .outfitWrap.humanOnly #outfitPreview{height:min(calc(var(--appH)*.34),calc(100% - 44px));max-height:calc(100% - 44px)}}
+
+/* v6.0 landscape hint above How to play (bottom-right), grows upward, never covers version tag */
+#howWrap{position:absolute;right:3.5vw;bottom:34px;z-index:4;display:flex;flex-direction:column;
+ align-items:flex-end;gap:6px;max-width:calc(100vw - 7vw)}
+#menu #howWrap #howBtn{position:relative!important;right:auto;bottom:auto}
+#landscapeHint{pointer-events:none;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ font-size:clamp(11px,calc(var(--appH)*.03),13px);letter-spacing:1px;color:#ffe98a;
+ background:rgba(5,5,2,.85);border:1px solid rgba(201,174,58,.55);border-radius:2px;padding:3px 10px;
+ text-shadow:1px 1px 0 #000}
+#howBody .howLandscape{color:#ffe98a;font-weight:900;letter-spacing:1px;text-align:center;
+ background:rgba(96,80,16,.35);border:1px solid rgba(201,174,58,.65);border-radius:2px;
+ padding:7px 10px;margin:0 0 12px}
+
+/* v6.1 vote dots / random ghost / 1v1 / surrender + fullscreen icon (top-left) */
+.voteDots{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle;min-height:8px}
+.voteDots i{width:8px;height:8px;border-radius:50%;background:#ffd94a;box-shadow:0 0 6px #ffd94a;display:block}
+#modeRow button.voted{outline:2px solid #ffd94a;outline-offset:-2px}
+#ghostRow{display:flex;justify-content:center}
+#topLeft{position:absolute;top:10px;left:10px;z-index:23;display:flex;gap:8px;pointer-events:auto}
+#surrenderBtn,#fsBtn{background:rgba(8,8,4,.88);border:1px solid rgba(201,174,58,.7);color:#f2ead2;
+ border-radius:2px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);
+ font-size:clamp(12px,calc(var(--appH)*.034),15px);letter-spacing:2px;padding:7px 14px;min-width:0;margin:0;touch-action:none;cursor:pointer}
+#fsBtn{width:42px;padding:6px 0;display:flex;align-items:center;justify-content:center}
+#fsBtn svg{width:20px;height:20px;fill:none;stroke:#ffe98a;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#fsBtn .icoShrink{display:none}
+#fsBtn.isFs .icoExpand{display:none}
+#fsBtn.isFs .icoShrink{display:block}
+#duelHud{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:23;display:none;
+ background:rgba(5,5,2,.88);border:1px solid rgba(201,174,58,.65);border-radius:2px;
+ padding:4px 22px 6px;text-align:center;color:#f2ead2;pointer-events:none;min-width:110px}
+#duelScore{font-size:clamp(20px,calc(var(--appH)*.062),30px);font-weight:900;letter-spacing:4px;line-height:1.1}
+#duelTime{font-size:clamp(12px,calc(var(--appH)*.036),16px);color:#ffe98a;letter-spacing:2px;line-height:1.15}
+body.duel #obj{top:calc(10px + clamp(52px,calc(var(--appH)*.14),74px))}
+.modalWrap{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.62)}
+.modalWrap.hidden{display:none}
+.modalBox{background:rgba(8,8,4,.96);border:1px solid rgba(201,174,58,.7);border-radius:2px;
+ padding:22px 26px;text-align:center;max-width:min(440px,92vw);color:#f2ead2}
+.modalBox h2{margin:0 0 8px;font-size:clamp(18px,calc(var(--appH)*.055),24px);letter-spacing:2px}
+.modalBox p{margin:0 0 16px;color:#cfc49a;font-size:14px;line-height:1.6}
+.modalBtns{display:flex;gap:10px;justify-content:center}
+.modalBtns button{min-width:0;margin:0;padding:10px 22px;font-size:15px;letter-spacing:2px;
+ background:rgba(20,18,8,.95);border:1px solid rgba(201,174,58,.65);color:#f2ead2;border-radius:2px;cursor:pointer}
+.modalBtns button.danger{background:rgba(96,22,16,.95);border-color:#ff8a7a;color:#ffe9e0}
+#duelPickList{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0 4px}
+#duelPickList button{min-width:0;margin:0;padding:10px 12px;font-size:14px;letter-spacing:1px;
+ background:rgba(20,18,8,.95);border:1px solid rgba(201,174,58,.65);color:#ffe98a;border-radius:2px;cursor:pointer}
+#duelPickList button small{display:block;color:#cfc49a;font-size:11px;margin-top:3px;letter-spacing:0}
+#duelPickTime{font-size:30px;font-weight:900;color:#ffd94a;line-height:1.2}
+#rematchBtn{margin-bottom:8px}
+
+/* v6.1 HUD: vitals panel + human/ghost joystick skins */
+#vitals{position:absolute;left:4vw;bottom:calc(min(118px,26dvh) + 5.2dvh);z-index:21;
+ width:min(196px,44vw);padding:7px 10px 8px;pointer-events:none;
+ background:linear-gradient(160deg,rgba(16,14,6,.92),rgba(5,5,2,.88));
+ border:1px solid rgba(201,174,58,.65);border-radius:2px;
+ clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px));
+ box-shadow:0 4px 14px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.6)}
+.vitalRow{display:flex;align-items:center;gap:8px}
+.vitalRow+.vitalRow{margin-top:6px}
+.vitalRow .barLabel{position:static;flex:0 0 auto;min-width:30px;font-size:12px;font-weight:800;
+ letter-spacing:2px;color:#ffe98a;text-shadow:1px 1px 0 #000}
+#vitals .bar{position:relative;left:auto;bottom:auto!important;flex:1;width:auto;height:11px;
+ background:rgba(0,0,0,.72);border:1px solid rgba(201,174,58,.5);border-radius:1px;overflow:hidden;
+ clip-path:polygon(0 0,calc(100% - 6px) 0,100% 100%,0 100%)}
+#vitals #staBar{height:8px}
+#vitals .bar i{height:100%;transition:width .18s linear}
+#vitals #sanBar i{background:linear-gradient(90deg,#8a6d14,#d8b93a 55%,#ffe98a)}
+#vitals #staBar i{background:linear-gradient(90deg,#1d5a5e,#3fa7a0 60%,#9fe8dd)}
+#vitals .bar::after{content:"";position:absolute;inset:0;pointer-events:none;
+ background:repeating-linear-gradient(90deg,transparent 0 9px,rgba(0,0,0,.55) 9px 10px),
+ linear-gradient(180deg,rgba(255,255,255,.20),transparent 45%,rgba(0,0,0,.35))}
+#vitals #sanBar.low i{background:linear-gradient(90deg,#7a1408,#d63a1e 60%,#ff8a5a);animation:sanLow .7s ease-in-out infinite}
+@keyframes sanLow{50%{filter:brightness(1.45)}}
+body.ghostHud #vitals{border-color:rgba(180,40,28,.75)}
+body.ghostHud .vitalRow .barLabel{color:#ffb3a0}
+body.ghostHud #vitals .bar{border-color:rgba(180,40,28,.55)}
+/* v6.2 ghost has no sanity, stamina only */
+body.ghostHud .sanRow{display:none}
+body.ghostHud #vitals #staBar{height:11px}
+body.ghostHud #vitals #staBar i{background:linear-gradient(90deg,#5e0f08,#b02a18 60%,#ff8a5a)}
+/* human joystick: dark base, clean gold equipment rings */
+#joy{background:
+ radial-gradient(circle at 50% 42%,rgba(58,50,20,.55),rgba(5,5,2,.72) 68%),
+ repeating-conic-gradient(from 0deg,rgba(255,233,138,.30) 0deg 2deg,transparent 2deg 30deg);
+ border:2px solid rgba(216,185,58,.85);
+ box-shadow:0 0 0 3px rgba(0,0,0,.5),inset 0 0 0 7px rgba(5,5,2,.55),inset 0 0 0 9px rgba(201,174,58,.45),inset 0 0 26px rgba(0,0,0,.8)}
+#joyKnob{width:46%;height:46%;
+ background:radial-gradient(circle at 38% 32%,#4a4020,#171306 62%,#060502);
+ border:2px solid rgba(255,233,138,.9);
+ box-shadow:0 4px 12px rgba(0,0,0,.7),inset 0 0 0 5px rgba(0,0,0,.45),inset 0 0 0 7px rgba(201,174,58,.5)}
+#joyKnob::after{content:"";position:absolute;left:50%;top:50%;width:22%;height:22%;border-radius:50%;
+ transform:translate(-50%,-50%);background:radial-gradient(circle at 40% 35%,#ffe98a,#8a6d14);box-shadow:0 0 8px rgba(255,217,74,.7)}
+/* ghost joystick: black base, dark-red ring, claw scratches */
+body.ghostHud #joy{background:
+ linear-gradient(115deg,transparent 42%,rgba(190,30,18,.5) 43%,transparent 45%),
+ linear-gradient(115deg,transparent 52%,rgba(190,30,18,.42) 53%,transparent 55%),
+ linear-gradient(115deg,transparent 62%,rgba(190,30,18,.34) 63%,transparent 65%),
+ radial-gradient(circle at 50% 42%,rgba(52,8,6,.65),rgba(2,0,0,.86) 70%);
+ border:2px solid rgba(190,40,26,.9);
+ box-shadow:0 0 0 3px rgba(0,0,0,.6),inset 0 0 0 7px rgba(0,0,0,.6),inset 0 0 0 9px rgba(150,28,16,.5),inset 0 0 30px rgba(60,0,0,.9),0 0 18px rgba(160,25,12,.35)}
+body.ghostHud #joyKnob{
+ background:radial-gradient(circle at 38% 32%,#4a0f0a,#160302 62%,#050000);
+ border-color:rgba(255,110,80,.9);
+ box-shadow:0 4px 12px rgba(0,0,0,.8),inset 0 0 0 5px rgba(0,0,0,.5),inset 0 0 0 7px rgba(170,32,18,.55)}
+body.ghostHud #joyKnob::after{background:radial-gradient(circle at 40% 35%,#ff9a70,#8a1408);box-shadow:0 0 10px rgba(255,70,40,.8)}
+/* right buttons follow the same skin */
+body.ghostHud #sprintBtn{border-color:rgba(220,70,45,.9);color:#ffd9cc;background:rgba(26,4,3,.9)}
+body.ghostHud #sprintBtn.on{background:rgba(120,22,12,.95)}
+body:not(.ghostHud) #shootBtn{border-color:rgba(216,185,58,.85)}
 </style></head><body>
 <canvas id="game" width="480" height="270"></canvas>
 <div id="vig"></div>
 <div id="hud">
+  <div id="topLeft"><button id="surrenderBtn" type="button">投降</button><button id="fsBtn" type="button" aria-label="Fullscreen"><svg class="icoExpand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="icoShrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button></div>
+  <div id="duelHud"><div id="duelScore">0 : 0</div><div id="duelTime">3:00</div></div>
   <div id="obj">找到出口</div><div id="toast"></div><canvas id="minimap" width="260" height="260" title="點一下放大地圖"></canvas><div id="crosshair">+</div>
-  <div class="barLabel" id="sanityLabel" style="bottom:134px">理智</div><div class="bar" id="sanBar"><i style="width:100%"></i></div>
-  <div class="bar" id="staBar"><i style="width:100%"></i></div>
+  <div id="vitals">
+    <div class="vitalRow sanRow"><span class="barLabel" id="sanityLabel">理智</span><div class="bar" id="sanBar"><i style="width:100%"></i></div></div>
+    <div class="vitalRow"><span class="barLabel" id="staminaLabel">體力</span><div class="bar" id="staBar"><i style="width:100%"></i></div></div>
+  </div>
   <div id="joy"><div id="joyKnob"></div></div>
   <button id="sprintBtn" class="actBtn"><span class="actIco"><svg viewBox="0 0 24 24"><path d="M4 7h8M2.5 12h9M5 17h7M14 5l6 7-6 7"/></svg></span><span class="actName" id="sprintTxt">衝刺</span></button>
   <button id="shootBtn"><span id="shootTxt">射擊</span><br><span id="ammoTxt">5發</span></button>
   <button id="lightBtn" class="actBtn on"><span class="actIco"><svg viewBox="0 0 24 24"><path d="M9 3h6l1 5H8zM10 8v11a2 2 0 0 0 4 0V8M12 12v3"/></svg></span><span class="actName" id="flashTxt">手電筒</span><span class="actState" id="lightTxt">開</span></button>
   <button id="skillBtn" class="actBtn"><span class="actIco" id="skillIco"></span><span class="actName" id="skillLabelTxt">技能</span><span class="actState" id="skillTxt">就緒</span></button>
 </div>
+
+<div class="modalWrap hidden" id="surrenderModal"><div class="modalBox">
+  <h2 id="surrenderTitle">確定要投降嗎？</h2><p id="surrenderDesc"></p>
+  <div class="modalBtns"><button id="surrenderYes" class="danger" type="button">投降</button><button id="surrenderNo" type="button">取消</button></div>
+</div></div>
+<div class="modalWrap hidden" id="duelPick"><div class="modalBox">
+  <h2 id="duelPickTitle">選你要變的實體</h2><div id="duelPickTime">10</div>
+  <div id="duelPickList"></div><p id="duelPickDesc"></p>
+</div></div>
 
 <div class="panel" id="menu">
   <div id="menuBg"></div><div id="menuShade"></div>
@@ -633,8 +755,9 @@ button,input{font-family:inherit}
   <div id="langRow"><button type="button" data-lang="zh">繁體中文</button><button type="button" data-lang="en">English</button><button type="button" data-lang="ja">日本語</button></div>
   <div class="small" id="menuMsg"></div>
   </div><div id="menuScrollHint">滑動選擇 ↓</div></div>
-  <button id="howBtn" type="button"><span class="howQ">?</span><span class="menuTxt"><span class="menuMain">How to play</span><span class="menuSub" id="howSub">操作與生存指南</span></span><span class="menuChev">›</span></button>
-  <div id="versionTag">網頁版 v5.9</div>
+  <div id="howWrap"><div id="landscapeHint">可以橫著玩</div>
+  <button id="howBtn" type="button"><span class="howQ">?</span><span class="menuTxt"><span class="menuMain">How to play</span><span class="menuSub" id="howSub">操作與生存指南</span></span><span class="menuChev">›</span></button></div>
+  <div id="versionTag">網頁版 v6.2</div>
 </div>
 
 
@@ -670,7 +793,8 @@ button,input{font-family:inherit}
 <div class="panel hidden" id="lobby">
   <h1 style="font-size:30px" id="lobbyTitle">房間</h1>
   <div id="ipWrap"><div class="sub" id="roomHint">把這個房間代碼給朋友，朋友開同一個網址輸入代碼加入：</div><div id="ipShow">-</div></div>
-  <div id="modeRow"><button id="modeNormalBtn">一般模式</button><button id="modeGhostBtn">鬼抓人模式</button><button id="infectBtn">感染模式：開</button></div>
+  <div id="modeRow"><button id="modeNormalBtn"><span id="modeNormalTxt">一般模式</span><span class="voteDots" id="voteNormal"></span></button><button id="modeGhostBtn"><span id="modeGhostTxt">鬼抓人模式</span><span class="voteDots" id="voteGhost"></span></button><button id="modeDuelBtn"><span id="modeDuelTxt">1v1</span><span class="voteDots" id="voteDuel"></span></button><button id="infectBtn">感染模式：開</button></div>
+  <div id="ghostRow"><button id="randomGhostBtn" type="button">隨機當鬼：關</button></div>
   <div id="mazeRow"><span class="small" id="mazeLabel">迷宮複雜度</span><button id="mazeLowBtn">低</button><button id="mazeMidBtn">中</button><button id="mazeHighBtn">高</button></div>
   <div class="small" id="ghostHint"></div>
   <div id="playersTitle">玩家名單</div><div id="players"></div>
@@ -687,18 +811,19 @@ button,input{font-family:inherit}
     <div class="stat"><b id="statGhostHit">0</b><span id="statGhostHitTxt">打鬼次數</span></div>
     <div class="stat"><b id="statAlmond">0</b><span id="statAlmondTxt">杏仁水獲得次數</span></div>
   </div>
+  <button id="rematchBtn" class="hidden">再來一場</button>
   <button id="againBtn">回主選單</button>
 </div>
 
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const WEB_VERSION="v5.9"; // single source: menu tag is set from here, never hard-code elsewhere
+const WEB_VERSION="v6.2"; // single source: menu tag is set from here, never hard-code elsewhere
 // ---------- i18n: 繁體中文 / English / 日本語 (saved locally) ----------
 let LANG="zh";try{const _l=localStorage.getItem("backrooms-lang");if(_l==="en"||_l==="ja"||_l==="zh")LANG=_l;}catch(e){}
 const I18N={
-zh:{title:"Backrooms 網頁連線版",alone:"You are not alone. 你不是一個人。",namePh:"你的名字",matchBtn:"公開配對",hostBtn:"開房間",codePh:"輸入房間代碼，例 K7P3Q",joinBtn:"加入房間",outfit:"服裝/實體",solo:"單人玩",rank:"排行榜",scrollHint:"滑動選擇 ↓",langLabel:"語言",webVersion:"網頁版",matchSub:"自動配陌生人 · 最多 8 人",hostSub:"取得房間代碼邀朋友",joinSub:"輸入上方代碼加入",outfitSub2:"人的皮膚 · 鬼的皮膚",soloSub:"不用連線自己玩",rankSub:"實體獵人 · 優秀實體 前 5 名",howSub:"操作與生存指南",
-objFindExit:"找到出口",sanity:"理智",sprint:"衝刺",shoot:"射擊",ammo:"{n}發",flashlight:"手電筒",on:"開",off:"關",skill:"技能",ready:"就緒",minimapTitle:"點一下放大地圖",
+zh:{title:"Backrooms 網頁連線版",alone:"You are not alone. 你不是一個人。",namePh:"你的名字",matchBtn:"公開配對",hostBtn:"開房間",codePh:"輸入房間代碼，例 K7P3Q",joinBtn:"加入房間",outfit:"服裝/實體",solo:"單人玩",rank:"排行榜",scrollHint:"滑動選擇 ↓",langLabel:"語言",webVersion:"網頁版",matchSub:"自動配陌生人 · 最多 8 人",hostSub:"取得房間代碼邀朋友",joinSub:"輸入上方代碼加入",outfitSub2:"人的皮膚 · 鬼的皮膚",soloSub:"不用連線自己玩",rankSub:"實體獵人 · 優秀實體 前 5 名",howSub:"操作與生存指南",landscapeHint:"可以橫著玩",
+objFindExit:"找到出口",sanity:"理智",stamina:"體力",sprint:"衝刺",shoot:"射擊",ammo:"{n}發",flashlight:"手電筒",on:"開",off:"關",skill:"技能",ready:"就緒",minimapTitle:"點一下放大地圖",
 outfitSub:"LEVEL 0 // 進入後室前先調整裝備 · 朋友會看到你的服裝",humanSkin:"人的皮膚",ghostSkin:"鬼的皮膚",outfitColor:"服裝顏色",decorations:"身上裝飾",ghostSkinInfoTitle:"鬼皮膚說明",outfitBack:"裝備完成，回首頁",equipped:"已裝備",notEquipped:"未裝備",
 rankTitle:"排行榜",rankGhost:"實體獵人",rankCatch:"優秀實體",rankBack:"回首頁",rankEmpty:"還沒有紀錄",rankLoading:"載入中…",rankFail:"讀不到排行榜",rankNeedSite:"請用部署後的網址開啟",rankCount:"{n} 次",
 lobbyTitle:"房間",roomHint:"把這個房間代碼給朋友，朋友開同一個網址輸入代碼加入：",publicMatchShort:"公開配對",publicRoomHint:"公開配對房間：不用代碼，陌生人會自動加入同一房。",modeNormal:"一般模式",modeGhost:"鬼抓人模式",infectMode:"感染模式：{state}",mazeComplexity:"迷宮複雜度",low:"低",mid:"中",high:"高",playersList:"玩家名單",playersPickGhost:"玩家名單（點名字選誰當鬼）",playersHostPick:"玩家名單（房主選鬼）",startGame:"開始遊戲",leaveRoom:"離開房間",
@@ -724,10 +849,19 @@ gunLabel:"槍",exitLabel:"出口",playerGhostName:"{name}（鬼）",playerEscape
 skill0:"加速衝刺",desc0:"3 秒大幅加速",skill1:"黏稠物",desc1:"變成地板黏稠物可移動、不能抓人，再按恢復，恢復後冷卻 5 秒",skill2:"怒吼",desc2:"附近的人速度變慢 4 秒",skill3:"穿牆",desc3:"4 秒穿牆移動",skill4:"瞬移",desc4:"瞬移到最近的人附近",story0:"第一個迷失的人，笑容再也拿不下來。",story1:"黑液體裡爬出來的東西，身體就是液體。",story2:"聽到它吼叫的人，耳朵再也聽不到別的。",story3:"穿牆遊蕩的白影，沒人知道它從哪來。",story4:"天花板上的獵手，瞬間出現在你身後。",
 color0:"黃色",color1:"橘色",color2:"藍色",color3:"白色",color4:"黑色",color5:"紅色",color6:"綠色",color7:"紫色",color8:"ピンク",color9:"水色",color10:"茶色",color11:"灰色",color8:"粉色",color9:"青色",color10:"棕色",color11:"灰色",
 deco_backpack:"背包",deco_badge:"徽章貼紙",deco_lamp:"頭燈",deco_gloves:"手套",deco_boots:"靴子",deco_belt:"腰帶",deco_stripes:"反光條",deco_pads:"護膝",
+modeDuel:"1v1",voteHint:"點模式可以推薦想玩的模式，一人一票；房主看點數決定。",randomGhost:"隨機當鬼：{state}",randomGhostPicked:"隨機抽中：{name} 當鬼！",duelNeed2:"1v1 模式要剛好 2 個人才能開始。",errDuelFull:"1v1 房間最多 2 人，已經滿了。",duelHint:"1v1：兩個人輪流當鬼，三戰兩勝；每輪當鬼有 10 秒選實體，人開局有一把槍；地圖縮小，每輪 3 分鐘，時間到鬼贏該輪。",
+surrender:"投降",surrenderTitle:"確定要投降嗎？",surrenderDescDuel:"投降就直接輸掉整場 1v1。",surrenderDesc:"投降會離開本局，其他人繼續玩。",cancel:"取消",surrenderedOther:"{name} 投降了",newGhost:"{name} 被抽中接替當鬼！",youNewGhost:"你被抽中接替當鬼！去抓還在迷宮的人。",fsUnsupported:"這個瀏覽器不支援網頁全螢幕（iPhone 請橫著玩）。",
+duelPickTitle:"選你要變的實體",duelPickWait:"對方正在選實體…",duelPickDesc:"10 秒內選一隻，沒選就隨機。",duelRoundTxt:"第 {n} 輪",duelYouGhost:"你是鬼！抓到人就贏這一輪。",duelYouHuman:"你是人，開局有一把槍！逃到出口就贏這一輪。",duelWinRound:"你贏了這一輪！",duelLoseRound:"你輸了這一輪。",duelReasonCatch:"鬼抓到人了。",duelReasonEscape:"人逃到出口了。",duelReasonTime:"時間到，鬼贏這一輪。",duelMatchWin:"你贏了整場 1v1！",duelMatchLose:"你輸了整場 1v1。",duelSurrenderWin:"對方投降，你贏了整場 1v1！",rematch:"再來一場",rematchWait:"等對方…",duelObjGhost:"你是鬼：抓到人贏這一輪",duelObjHuman:"逃到出口贏這一輪，躲開鬼",
+modeDuel:"1v1",voteHint:"Tap a mode to recommend it. One vote each; the host decides by the dots.",randomGhost:"Random ghost: {state}",randomGhostPicked:"Random draw: {name} is the ghost!",duelNeed2:"1v1 needs exactly 2 players to start.",errDuelFull:"1v1 rooms hold at most 2 players and this one is full.",duelHint:"1v1: two players take turns as the ghost, best of three. The ghost has 10s to pick an entity each round; the human starts with a gun. Smaller map, 3:00 per round, timeout means the ghost wins the round.",
+surrender:"Surrender",surrenderTitle:"Surrender?",surrenderDescDuel:"Surrendering loses the whole 1v1 match.",surrenderDesc:"Surrendering leaves this game; the others keep playing.",cancel:"Cancel",surrenderedOther:"{name} surrendered",newGhost:"{name} was drawn as the new ghost!",youNewGhost:"You were drawn as the new ghost! Catch those still in the maze.",fsUnsupported:"This browser does not support web fullscreen (on iPhone, play in landscape).",
+duelPickTitle:"Pick your entity",duelPickWait:"Your opponent is picking an entity…",duelPickDesc:"Pick one within 10 seconds, or it is random.",duelRoundTxt:"Round {n}",duelYouGhost:"You are the ghost! Catch the human to win this round.",duelYouHuman:"You are the human and start with a gun! Reach the exit to win this round.",duelWinRound:"You won this round!",duelLoseRound:"You lost this round.",duelReasonCatch:"The ghost caught the human.",duelReasonEscape:"The human reached the exit.",duelReasonTime:"Time up: the ghost wins this round.",duelMatchWin:"You won the 1v1 match!",duelMatchLose:"You lost the 1v1 match.",duelSurrenderWin:"Your opponent surrendered. You win the 1v1 match!",rematch:"Rematch",rematchWait:"Waiting…",duelObjGhost:"You are the ghost: catch the human to win the round",duelObjHuman:"Reach the exit to win the round; avoid the ghost",
+modeDuel:"1v1",voteHint:"モードをタップして推薦できます。1人1票、ホストが点の数で決めます。",randomGhost:"ランダムで鬼：{state}",randomGhostPicked:"抽選結果：{name} が鬼です！",duelNeed2:"1v1はちょうど2人で開始できます。",errDuelFull:"1v1部屋は最大2人で、すでに満員です。",duelHint:"1v1：2人が交代で鬼になり、3戦2勝制。各ラウンド鬼は10秒で実体を選び、人は銃を持って開始。地図は小さく、各ラウンド3分、時間切れは鬼の勝ち。",
+surrender:"降参",surrenderTitle:"降参しますか？",surrenderDescDuel:"降参すると1v1全体の負けになります。",surrenderDesc:"降参するとこのゲームを離れ、他の人は続けます。",cancel:"キャンセル",surrenderedOther:"{name} が降参しました",newGhost:"{name} が新しい鬼に選ばれました！",youNewGhost:"あなたが新しい鬼に選ばれました！迷路の人を捕まえてください。",fsUnsupported:"このブラウザはウェブ全画面に対応していません（iPhoneは横画面で遊んでください）。",
+duelPickTitle:"実体を選んでください",duelPickWait:"相手が実体を選んでいます…",duelPickDesc:"10秒以内に選んでください。選ばないとランダムです。",duelRoundTxt:"第{n}ラウンド",duelYouGhost:"あなたが鬼です！人を捕まえればこのラウンドの勝ち。",duelYouHuman:"あなたは人で、銃を持って開始！出口に着けばこのラウンドの勝ち。",duelWinRound:"このラウンドに勝ちました！",duelLoseRound:"このラウンドに負けました。",duelReasonCatch:"鬼が人を捕まえました。",duelReasonEscape:"人が出口に着きました。",duelReasonTime:"時間切れ：鬼がこのラウンドに勝ちました。",duelMatchWin:"1v1全体に勝ちました！",duelMatchLose:"1v1全体に負けました。",duelSurrenderWin:"相手が降参しました。1v1全体の勝ちです！",rematch:"もう一戦",rematchWait:"待っています…",duelObjGhost:"あなたが鬼：人を捕まえればラウンド勝利",duelObjHuman:"出口に着けばラウンド勝利。鬼を避けて",
 howTitle:"How to play",howBack:"回首頁",
-howBody:"<h3>目標</h3><p>在黃色迷宮裡找到綠色出口逃出去。所有人都逃出去才算結束；逃出的人會變成實體（鬼）回去抓還在迷宮的人。</p><h3>操作</h3><p>左手搖桿移動，右手拖曳轉視角，按住「衝刺」跑快一點。右上圓形小地圖只顯示附近路線，點一下打開完整地圖。</p><h3>手電筒</h3><p>開燈看得遠，但鬼在小地圖看得到你；關燈幾乎看不到路，但鬼在小地圖看不到你（靠近時畫面還是看得到，碰到一樣被抓）。</p><h3>道具</h3><p>杏仁水恢復理智；理智歸零或被抓到會回出生點、理智補滿。槍有 5 發子彈，對準實體射擊，牠會被傳送到離你最遠的地方。地板黑色液體會黏住腳步，繞開走。</p><h3>出口提示</h3><p>小地圖只顯示附近；打開地圖才顯示完整路線。出口提示時間到時，完整地圖上的出口紅點每 15 秒亮一次。</p><h3>模式</h3><p>公開配對自動配陌生人（最多 8 人，滿 2 人房主按開始）；開房間取得代碼邀朋友加入。鬼抓人模式由房主選一人開局當鬼，鬼跑得比較快；感染模式開且人數大於 2 人時，逃出的人也會變成鬼。</p><h3>鬼技能</h3><p>每隻鬼有自己的技能和冷卻時間：Smily 加速衝刺（15 秒）、Slug 變成地板黏稠物（恢復後 5 秒）、Screamer 怒吼讓人變慢（25 秒）、Wanderer 穿牆（20 秒）、Crawler 瞬移到人附近（30 秒）。在服裝頁選人的皮膚和鬼的皮膚。</p>"},
-en:{title:"Backrooms Online",alone:"You are not alone.",namePh:"Your name",matchBtn:"Public match",hostBtn:"Create room",codePh:"Enter room code, e.g. K7P3Q",joinBtn:"Join room",outfit:"Outfit/Entity",solo:"Solo",rank:"Leaderboard",scrollHint:"Scroll to choose ↓",langLabel:"Language",webVersion:"Web",matchSub:"Find strangers · up to 8",hostSub:"Get a code for friends",joinSub:"Enter the code above",outfitSub2:"Human skin · Ghost skin",soloSub:"Play alone, no connection",rankSub:"Entity Hunter · Outstanding Entity Top 5",howSub:"Controls & survival guide",
-objFindExit:"Find the exit",sanity:"Sanity",sprint:"Sprint",shoot:"Shoot",ammo:"{n} shots",flashlight:"Flashlight",on:"On",off:"Off",skill:"Skill",ready:"Ready",minimapTitle:"Tap to enlarge the map",
+howBody:"<p class=\"howLandscape\">可以橫著玩</p><h3>目標</h3><p>在黃色迷宮裡找到綠色出口逃出去。所有人都逃出去才算結束；逃出的人會變成實體（鬼）回去抓還在迷宮的人。</p><h3>操作</h3><p>左手搖桿移動，右手拖曳轉視角，按住「衝刺」跑快一點。右上圓形小地圖只顯示附近路線，點一下打開完整地圖。</p><h3>手電筒</h3><p>開燈看得遠，但鬼在小地圖看得到你；關燈幾乎看不到路，平常鬼在小地圖看不到你，但每 15 秒你的位置會在鬼的小地圖上暴露一次（閃現約 2 秒），不能一直關燈躲著；而且人關燈時，自己的小地圖也看不到鬼的位置，只能聽鬼的聲音判斷方向和距離；人開燈時，雙方在小地圖上互相看得到。靠近時畫面還是看得到，碰到一樣被抓。</p><h3>道具</h3><p>杏仁水恢復理智；理智歸零或被抓到會回出生點、理智補滿。鬼沒有理智，只有體力。槍有 5 發子彈，對準實體射擊，牠會被傳送到離你最遠的地方。地板黑色液體會黏住腳步，繞開走。</p><h3>出口提示</h3><p>小地圖只顯示附近；打開地圖才顯示完整路線。出口提示時間到時，完整地圖上的出口紅點每 15 秒亮一次。</p><h3>模式</h3><p>公開配對自動配陌生人（最多 8 人，滿 2 人房主按開始）；開房間取得代碼邀朋友加入。鬼抓人模式由房主選一人開局當鬼（也可以選隨機當鬼），鬼跑得比較快；感染模式開且人數大於 2 人時，逃出的人也會變成鬼。不是房主的人可以點模式推薦想玩的模式（一人一票，亮點代表有人想玩）。1v1 模式兩個人輪流當鬼、三戰兩勝，每輪當鬼有 10 秒選實體、人開局有一把槍，地圖縮小、每輪 3 分鐘，時間到鬼贏該輪。遊玩畫面左上角可以投降，旁邊的圖示鍵可以切換全螢幕。</p><h3>鬼技能</h3><p>每隻鬼有自己的技能和冷卻時間：Smily 加速衝刺（15 秒）、Slug 變成地板黏稠物（恢復後 5 秒）、Screamer 怒吼讓人變慢（25 秒）、Wanderer 穿牆（20 秒）、Crawler 瞬移到人附近（30 秒）。在服裝頁選人的皮膚和鬼的皮膚。</p>"},
+en:{title:"Backrooms Online",alone:"You are not alone.",namePh:"Your name",matchBtn:"Public match",hostBtn:"Create room",codePh:"Enter room code, e.g. K7P3Q",joinBtn:"Join room",outfit:"Outfit/Entity",solo:"Solo",rank:"Leaderboard",scrollHint:"Scroll to choose ↓",langLabel:"Language",webVersion:"Web",matchSub:"Find strangers · up to 8",hostSub:"Get a code for friends",joinSub:"Enter the code above",outfitSub2:"Human skin · Ghost skin",soloSub:"Play alone, no connection",rankSub:"Entity Hunter · Outstanding Entity Top 5",howSub:"Controls & survival guide",landscapeHint:"You can play in landscape mode",
+objFindExit:"Find the exit",sanity:"Sanity",stamina:"Stamina",sprint:"Sprint",shoot:"Shoot",ammo:"{n} shots",flashlight:"Flashlight",on:"On",off:"Off",skill:"Skill",ready:"Ready",minimapTitle:"Tap to enlarge the map",
 outfitSub:"LEVEL 0 // Gear up before entering · Friends see your outfit",humanSkin:"Human skin",ghostSkin:"Ghost skin",outfitColor:"Suit color",decorations:"Decorations",ghostSkinInfoTitle:"Ghost skin info",outfitBack:"Done, back to home",equipped:"Equipped",notEquipped:"Not equipped",
 rankTitle:"Leaderboard",rankGhost:"Entity Hunter",rankCatch:"Outstanding Entity",rankBack:"Back to home",rankEmpty:"No records yet",rankLoading:"Loading…",rankFail:"Could not load leaderboard",rankNeedSite:"Open the deployed site URL",rankCount:"{n}",
 lobbyTitle:"Room",roomHint:"Give this room code to friends; they open the same URL and enter it:",publicMatchShort:"Public match",publicRoomHint:"Public match room: no code needed, strangers join automatically.",modeNormal:"Normal mode",modeGhost:"Ghost mode",infectMode:"Infection: {state}",mazeComplexity:"Maze complexity",low:"Low",mid:"Mid",high:"High",playersList:"Players",playersPickGhost:"Players (tap a name to pick the ghost)",playersHostPick:"Players (host picks the ghost)",startGame:"Start game",leaveRoom:"Leave room",
@@ -754,9 +888,9 @@ skill0:"Dash",desc0:"Greatly faster for 3 seconds",skill1:"Puddle",desc1:"Become
 color0:"Yellow",color1:"Orange",color2:"Blue",color3:"White",color4:"Black",color5:"Red",color6:"Green",color7:"Purple",color8:"Pink",color9:"Cyan",color10:"Brown",color11:"Gray",
 deco_backpack:"Backpack",deco_badge:"Badge",deco_lamp:"Headlamp",deco_gloves:"Gloves",deco_boots:"Boots",deco_belt:"Belt",deco_stripes:"Reflective stripes",deco_pads:"Knee pads",
 howTitle:"How to play",howBack:"Back to home",
-howBody:"<h3>Goal</h3><p>Find the green exit in the yellow maze. The game ends only when everyone has escaped; escapees become entities (ghosts) and hunt those still inside.</p><h3>Controls</h3><p>Left joystick to move, drag the right side to look, hold Sprint to run faster. The round minimap only shows nearby routes; tap it to open the full map.</p><h3>Flashlight</h3><p>On: you see far, but the ghost sees you on its minimap. Off: you can barely see the road, but the ghost cannot see you on its minimap (up close you are still visible, and a touch still catches you).</p><h3>Items</h3><p>Almond water restores sanity; at zero sanity, or when caught, you return to spawn with sanity refilled. A gun has 5 shots: hit an entity to teleport it farthest from you. Black liquid on the floor slows you down, so go around it.</p><h3>Exit hints</h3><p>The minimap only shows your surroundings; open it for the full route. When exit hints start, the red exit dot flashes every 15 seconds on the full map.</p><h3>Modes</h3><p>Public match pairs you with strangers (max 8; host starts at 2+ players). Create a room to get a code for friends. In Ghost mode the host picks one player to start as the ghost, who runs faster; with Infection on and more than 2 players, escapees also become ghosts.</p><h3>Ghost skills</h3><p>Each ghost has its own skill and cooldown: Smily Dash (15s), Slug floor puddle (5s after restoring), Screamer Roar slows players (25s), Wanderer Phase through walls (20s), Crawler Teleport near a player (30s). Pick human and ghost skins on the Outfit screen.</p>"},
-ja:{title:"Backrooms オンライン",alone:"You are not alone. あなたは一人じゃない。",namePh:"あなたの名前",matchBtn:"公開マッチ",hostBtn:"部屋を作る",codePh:"部屋コードを入力 例 K7P3Q",joinBtn:"部屋に入る",outfit:"服装/実体",solo:"ソロ",rank:"ランキング",scrollHint:"スクロールして選択 ↓",langLabel:"言語",webVersion:"ウェブ版",matchSub:"知らない人と自動マッチ · 最大8人",hostSub:"友達用のコード取得",joinSub:"上のコードを入力",outfitSub2:"人のスキン · 鬼のスキン",soloSub:"接続なしで一人プレイ",rankSub:"実体ハンター · 優秀な実体 トップ5",howSub:"操作と生存ガイド",
-objFindExit:"出口を探せ",sanity:"正気度",sprint:"ダッシュ",shoot:"撃つ",ammo:"{n}発",flashlight:"懐中電灯",on:"オン",off:"オフ",skill:"スキル",ready:"準備OK",minimapTitle:"タップで地図を拡大",
+howBody:"<p class=\"howLandscape\">You can play in landscape mode</p><h3>Goal</h3><p>Find the green exit in the yellow maze. The game ends only when everyone has escaped; escapees become entities (ghosts) and hunt those still inside.</p><h3>Controls</h3><p>Left joystick to move, drag the right side to look, hold Sprint to run faster. The round minimap only shows nearby routes; tap it to open the full map.</p><h3>Flashlight</h3><p>On: you see far, but the ghost sees you on its minimap. Off: you can barely see the road and the ghost normally cannot see you on its minimap, but every 15 seconds your position is exposed on the ghost minimap for about 2 seconds, so you cannot hide in the dark forever; also, with your flashlight off, your own minimap cannot see the ghost either — you can only hear it to judge direction and distance. With the flashlight on, both sides see each other on the minimap (up close you are still visible, and a touch still catches you).</p><h3>Items</h3><p>Almond water restores sanity; at zero sanity, or when caught, you return to spawn with sanity refilled. Ghosts have no sanity, only stamina. A gun has 5 shots: hit an entity to teleport it farthest from you. Black liquid on the floor slows you down, so go around it.</p><h3>Exit hints</h3><p>The minimap only shows your surroundings; open it for the full route. When exit hints start, the red exit dot flashes every 15 seconds on the full map.</p><h3>Modes</h3><p>Public match pairs you with strangers (max 8; host starts at 2+ players). Create a room to get a code for friends. In Ghost mode the host picks one player to start as the ghost (or chooses a random ghost), who runs faster; with Infection on and more than 2 players, escapees also become ghosts. Non-host players can tap a mode to recommend it (one vote each; dots show how many want it). In 1v1, two players take turns as the ghost in a best-of-three: the ghost has 10s to pick an entity each round, the human starts with a gun, the map is smaller, each round is 3:00 and timeout means the ghost wins the round. Top-left in game you can surrender, and the icon button next to it toggles fullscreen.</p><h3>Ghost skills</h3><p>Each ghost has its own skill and cooldown: Smily Dash (15s), Slug floor puddle (5s after restoring), Screamer Roar slows players (25s), Wanderer Phase through walls (20s), Crawler Teleport near a player (30s). Pick human and ghost skins on the Outfit screen.</p>"},
+ja:{title:"Backrooms オンライン",alone:"You are not alone. あなたは一人じゃない。",namePh:"あなたの名前",matchBtn:"公開マッチ",hostBtn:"部屋を作る",codePh:"部屋コードを入力 例 K7P3Q",joinBtn:"部屋に入る",outfit:"服装/実体",solo:"ソロ",rank:"ランキング",scrollHint:"スクロールして選択 ↓",langLabel:"言語",webVersion:"ウェブ版",matchSub:"知らない人と自動マッチ · 最大8人",hostSub:"友達用のコード取得",joinSub:"上のコードを入力",outfitSub2:"人のスキン · 鬼のスキン",soloSub:"接続なしで一人プレイ",rankSub:"実体ハンター · 優秀な実体 トップ5",howSub:"操作と生存ガイド",landscapeHint:"横画面でも遊べます",
+objFindExit:"出口を探せ",sanity:"正気度",stamina:"体力",sprint:"ダッシュ",shoot:"撃つ",ammo:"{n}発",flashlight:"懐中電灯",on:"オン",off:"オフ",skill:"スキル",ready:"準備OK",minimapTitle:"タップで地図を拡大",
 outfitSub:"LEVEL 0 // 入る前に装備を調整 · 友達に服装が見えます",humanSkin:"人のスキン",ghostSkin:"鬼のスキン",outfitColor:"服装の色",decorations:"装飾",ghostSkinInfoTitle:"鬼スキン説明",outfitBack:"完了、ホームへ",equipped:"装備中",notEquipped:"未装備",
 rankTitle:"ランキング",rankGhost:"実体ハンター",rankCatch:"優秀な実体",rankBack:"ホームへ",rankEmpty:"まだ記録なし",rankLoading:"読み込み中…",rankFail:"ランキングを読めません",rankNeedSite:"デプロイしたURLで開いてください",rankCount:"{n} 回",
 lobbyTitle:"部屋",roomHint:"この部屋コードを友達に渡し、同じURLで入力してもらってください：",publicMatchShort:"公開マッチ",publicRoomHint:"公開マッチ部屋：コード不要、知らない人が自動で入ります。",modeNormal:"通常モード",modeGhost:"鬼ごっこモード",infectMode:"感染モード：{state}",mazeComplexity:"迷路の複雑さ",low:"低",mid:"中",high:"高",playersList:"プレイヤー一覧",playersPickGhost:"プレイヤー一覧（名前をタップして鬼を選ぶ）",playersHostPick:"プレイヤー一覧（ホストが鬼を選ぶ）",startGame:"ゲーム開始",leaveRoom:"部屋を出る",
@@ -783,7 +917,7 @@ skill0:"ダッシュ",desc0:"3秒間大幅に加速",skill1:"粘液",desc1:"床�
 color0:"黄色",color1:"オレンジ",color2:"青色",color3:"白色",color4:"黒色",color5:"赤色",color6:"緑色",color7:"紫色",color8:"ピンク",color9:"水色",color10:"茶色",color11:"灰色",
 deco_backpack:"リュック",deco_badge:"バッジ",deco_lamp:"ヘッドランプ",deco_gloves:"手袋",deco_boots:"ブーツ",deco_belt:"ベルト",deco_stripes:"反射ストライプ",deco_pads:"膝パッド",
 howTitle:"How to play",howBack:"ホームへ",
-howBody:"<h3>目標</h3><p>黄色い迷路で緑の出口を見つけて脱出してください。全員脱出するまで終わりません。脱出した人は実体（鬼）になり、迷路に残った人を追います。</p><h3>操作</h3><p>左スティックで移動、右側をドラッグして視点、「ダッシュ」を押すと速く走れます。右上の丸いミニマップは近くだけ表示し、タップで全体地図が開きます。</p><h3>懐中電灯</h3><p>オン：遠くが見えますが、鬼のミニマップに映ります。オフ：道がほとんど見えませんが、鬼のミニマップに映りません（近づくと画面では見え、触れると捕まります）。</p><h3>アイテム</h3><p>アーモンド水で正気度回復。正気度ゼロや捕まったときはスタート地点に戻り全回復。銃は5発で、実体に当てると一番遠くへ転送されます。床の黒い液体は足を遅くするので避けてください。</p><h3>出口ヒント</h3><p>ミニマップは近くだけ表示し、開くと全体の道が見えます。出口ヒント開始後は全体地図で赤い点が15秒ごとに光ります。</p><h3>モード</h3><p>公開マッチは知らない人と自動で組まれます（最大8人、2人以上でホストが開始）。部屋を作ると友達用のコードがもらえます。鬼ごっこモードではホストが開始時の鬼を1人選び、鬼は速く走ります。感染モードがオンで3人以上のとき、脱出者も鬼になります。</p><h3>鬼スキル</h3><p>鬼ごとにスキルとクールダウンが違います：Smily ダッシュ（15秒）、Slug 床の粘液（復帰後5秒）、Screamer 咆哮で減速（25秒）、Wanderer 壁抜け（20秒）、Crawler 人の近くへ転送（30秒）。服装画面で人のスキンと鬼のスキンを選べます。</p>"}};
+howBody:"<p class=\"howLandscape\">横画面でも遊べます</p><h3>目標</h3><p>黄色い迷路で緑の出口を見つけて脱出してください。全員脱出するまで終わりません。脱出した人は実体（鬼）になり、迷路に残った人を追います。</p><h3>操作</h3><p>左スティックで移動、右側をドラッグして視点、「ダッシュ」を押すと速く走れます。右上の丸いミニマップは近くだけ表示し、タップで全体地図が開きます。</p><h3>懐中電灯</h3><p>オン：遠くが見えますが、鬼のミニマップに映ります。オフ：道がほとんど見えず、普段は鬼のミニマップに映りませんが、15秒ごとに約2秒間あなたの位置が鬼のミニマップに暴露されます。ずっと暗闇に隠れることはできません。また、懐中電灯を消すと自分のミニマップでも鬼の位置が見えず、音だけで方向と距離を判断します。つけると双方がミニマップで互いに見えます（近づくと画面では見え、触れると捕まります）。</p><h3>アイテム</h3><p>アーモンド水で正気度回復。正気度ゼロや捕まったときはスタート地点に戻り全回復。幽霊に正気度はなく、体力だけです。銃は5発で、実体に当てると一番遠くへ転送されます。床の黒い液体は足を遅くするので避けてください。</p><h3>出口ヒント</h3><p>ミニマップは近くだけ表示し、開くと全体の道が見えます。出口ヒント開始後は全体地図で赤い点が15秒ごとに光ります。</p><h3>モード</h3><p>公開マッチは知らない人と自動で組まれます（最大8人、2人以上でホストが開始）。部屋を作ると友達用のコードがもらえます。鬼ごっこモードではホストが開始時の鬼を1人選び（ランダムも選べます）、鬼は速く走ります。感染モードがオンで3人以上のとき、脱出者も鬼になります。ホスト以外はモードをタップして推薦できます（1人1票、点の数が希望者数）。1v1は2人が交代で鬼になる3戦2勝制で、各ラウンド鬼は10秒で実体を選び、人は銃を持って開始、地図は小さく各ラウンド3分、時間切れは鬼の勝ち。ゲーム画面左上で降参でき、隣のアイコンで全画面を切り替えられます。</p><h3>鬼スキル</h3><p>鬼ごとにスキルとクールダウンが違います：Smily ダッシュ（15秒）、Slug 床の粘液（復帰後5秒）、Screamer 咆哮で減速（25秒）、Wanderer 壁抜け（20秒）、Crawler 人の近くへ転送（30秒）。服装画面で人のスキンと鬼のスキンを選べます。</p>"}};
 function t(k,v){let s=(I18N[LANG]&&I18N[LANG][k])||I18N.zh[k]||k;if(v)for(const key in v)s=s.split("{"+key+"}").join(v[key]);return s;}
 function setText(id,k){const e=$(id);if(e)e.textContent=t(k);}
 function applyLang(){
@@ -791,11 +925,11 @@ function applyLang(){
   document.title=t("title");
   setText("aloneTxt","alone");$("nameIn").placeholder=t("namePh");
   setText("matchTxt","matchBtn");setText("matchSub","matchSub");setText("hostTxt","hostBtn");setText("hostSub","hostSub");$("ipIn").placeholder=t("codePh");
-  setText("joinTxt","joinBtn");setText("joinSub","joinSub");setText("outfitTxt","outfit");setText("outfitSub2","outfitSub2");setText("soloTxt","solo");setText("soloSub","soloSub");setText("rankTxt","rank");setText("rankSub","rankSub");setText("howSub","howSub");
+  setText("joinTxt","joinBtn");setText("joinSub","joinSub");setText("outfitTxt","outfit");setText("outfitSub2","outfitSub2");setText("soloTxt","solo");setText("soloSub","soloSub");setText("rankTxt","rank");setText("rankSub","rankSub");setText("howSub","howSub");setText("landscapeHint","landscapeHint");
   setText("langLabel","langLabel");setText("menuScrollHint","scrollHint");
   $("versionTag").textContent=t("webVersion")+" "+WEB_VERSION;
   document.querySelectorAll("#langRow button").forEach(b=>b.classList.toggle("on",b.dataset.lang===LANG));
-  setText("sanityLabel","sanity");setText("sprintTxt","sprint");setText("shootTxt","shoot");
+  setText("sanityLabel","sanity");setText("staminaLabel","stamina");setText("sprintTxt","sprint");setText("shootTxt","shoot");
   setText("flashTxt","flashlight");setText("skillLabelTxt","skill");
   $("minimap").title=t("minimapTitle");
   if(typeof myEscaped==="undefined"||!myEscaped)setText("obj","objFindExit");
@@ -803,7 +937,8 @@ function applyLang(){
   setText("humanSkinTab","humanSkin");setText("ghostSkinTab","ghostSkin");setText("outfitBack","outfitBack");
   setText("howTitle","howTitle");setText("howBack","howBack");$("howBody").innerHTML=t("howBody");
   setText("rankTitle","rankTitle");setText("rankGhostTitle","rankGhost");setText("rankCatchTitle","rankCatch");setText("rankBack","rankBack");
-  setText("lobbyTitle","lobbyTitle");setText("modeNormalBtn","modeNormal");setText("modeGhostBtn","modeGhost");
+  setText("lobbyTitle","lobbyTitle");setText("modeNormalTxt","modeNormal");setText("modeGhostTxt","modeGhost");setText("modeDuelTxt","modeDuel");
+  setText("surrenderBtn","surrender");setText("surrenderTitle","surrenderTitle");setText("surrenderYes","surrender");setText("surrenderNo","cancel");setText("rematchBtn","rematch");setText("duelPickTitle","duelPickTitle");
   setText("mazeLabel","mazeComplexity");setText("mazeLowBtn","low");setText("mazeMidBtn","mid");setText("mazeHighBtn","high");
   setText("startBtn","startGame");setText("leaveBtn","leaveRoom");
   setText("statCaughtTxt","statCaught");setText("statCatchTxt","statCatch");setText("statGhostHitTxt","statGhostHit");setText("statAlmondTxt","statAlmond");
@@ -842,7 +977,7 @@ addEventListener("resize",fit);fit();
 
 // ---------- seeded RNG + maze ----------
 function mulberry(seed){let t=seed>>>0;return()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296;};}
-const MS=65,CS=1.7; // smaller map (65x65), same seed sync for all phones // CS: world units per maze cell -> walls much farther apart, wide rooms/corridors
+let MS=65;const CS=1.7; // MS: 65 normal/ghost, 35 for 1v1 // smaller map (65x65), same seed sync for all phones // CS: world units per maze cell -> walls much farther apart, wide rooms/corridors
 const SPAWN={x:1.5*CS,y:1.5*CS};
 let grid=[],exitPos={x:(MS-2.5)*CS,y:(MS-2.5)*CS},items=[],guns=[],pools=[],poolGrid=[],mazeSeed=0;
 const MAZE_LEVELS={
@@ -850,8 +985,12 @@ const MAZE_LEVELS={
  mid:{loop1:0.38,open:0.16,rooms:14,stubBatches:4,stubs:8,pillars:90,loop2:0.45,deadKeep:0.35},
  high:{loop1:0.10,open:0.05,rooms:6,stubBatches:7,stubs:11,pillars:120,loop2:0.12,deadKeep:0.80}};
 let mazeLevel="mid"; // host picks maze complexity in the room: low / mid / high
-function genMaze(seed,level){
-  const P=MAZE_LEVELS[level]||MAZE_LEVELS.mid;
+function genMaze(seed,level,size){
+  MS=size||65;
+  const base=MAZE_LEVELS[level]||MAZE_LEVELS.mid;
+  const areaF=(MS*MS)/(65*65);
+  const P=Object.assign({},base,{rooms:Math.max(4,Math.round(base.rooms*areaF)),
+    pillars:Math.round(base.pillars*areaF),stubs:Math.max(3,Math.round(base.stubs*Math.sqrt(areaF)))});
   mazeSeed=seed;
   const rnd=mulberry(seed);grid=Array.from({length:MS},()=>Array(MS).fill(1));
   const stack=[[1,1]];grid[1][1]=0;
@@ -947,16 +1086,16 @@ function genMaze(seed,level){
   grid[by][bx]=0; // corridor floor cell, guaranteed open/reachable (dist from spawn)
   exitPos={x:(bx+0.5)*CS,y:(by+0.5)*CS};
   items=[];let guard=0;
-  while(items.length<18&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
+  while(items.length<(MS<65?8:18)&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
     if(grid[y][x]===0&&dist[y][x]>10&&items.every(it=>Math.hypot(it.x/CS-x-.5,it.y/CS-y-.5)>4))items.push({x:(x+.5)*CS,y:(y+.5)*CS,taken:false});}
   guns=[];guard=0; // guns to pick up: 5 bullets each, shoot entities away
-  while(guns.length<16&&guard++<60000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
+  while(guns.length<(MS<65?6:16)&&guard++<60000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
     if(grid[y][x]===0&&dist[y][x]>8&&guns.every(g=>Math.hypot(g.x/CS-x-.5,g.y/CS-y-.5)>4.5)
       &&items.every(it=>Math.hypot(it.x/CS-x-.5,it.y/CS-y-.5)>2.5)
       &&!(Math.abs(x-bx)<=1&&Math.abs(y-by)<=1))guns.push({x:(x+.5)*CS,y:(y+.5)*CS,taken:false});}
   // black liquid pools on the floor (seeded -> same on every phone, no extra sync needed)
   pools=[];poolGrid=Array.from({length:MS},()=>Array(MS).fill(-1));guard=0;
-  while(pools.length<90&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
+  while(pools.length<(MS<65?40:90)&&guard++<30000){const x=1+((rnd()*(MS-2))|0),y=1+((rnd()*(MS-2))|0);
     if(grid[y][x]!==0||dist[y][x]<=3||poolGrid[y][x]>=0)continue;
     if(Math.abs(x-bx)<=1&&Math.abs(y-by)<=1)continue; // no black liquid in the exit clearing
     if(items.some(it=>Math.floor(it.x/CS)===x&&Math.floor(it.y/CS)===y))continue;
@@ -1598,14 +1737,22 @@ let statCaught=0,statCatch=0,statAlmond=0,statGhostHit=0;
 let ammo=0,mapBig=false,myLight=true; // flashlight: on = see far but ghosts see you on minimap; off = dark but hidden from ghost minimap // picked-up gun bullets (5 per gun, gone when empty) / enlarged minimap // settlement stats: times caught / catches made as entity / almond water pickups
 let myEscaped=false,myDone=false,escapeTime=0,protectUntil=0,hunterCd=0;
 let skillCdUntil=0,skillActiveUntil=0,myPuddle=false,slowUntil=0; // ghost skill: cooldown/active timers, black-liquid puddle form, roar slow on humans // escaped -> become entity hunter; game ends only when ALL escaped
-let gameMode="normal",ghostId=null,infectMode=true; // ghost mode infection: >2 players, escapees also become ghosts // ghost mode: host picks one player to be the entity from the start
+let gameMode="normal",ghostId=null,infectMode=true,ghostRandom=false,votes={},voteCounts={normal:0,ghost:0,duel:0},duel=null; // votes: mode recommendation dots; duel: 1v1 state // ghost mode infection: >2 players, escapees also become ghosts // ghost mode: host picks one player to be the entity from the start
 let aiGone=false; // once the FIRST player escapes and becomes an entity, the original AI entity disappears for the rest of the game
-function refreshAiGone(){if(gameMode==="ghost")aiGone=true;if(!aiGone&&(myEscaped||[...players.values()].some(p=>p.escaped))){aiGone=true;entity.path=[];entity.pi=0;entity._target=null;}return aiGone;}
+function refreshAiGone(){if(gameMode==="ghost"||gameMode==="duel")aiGone=true;if(!aiGone&&(myEscaped||[...players.values()].some(p=>p.escaped))){aiGone=true;entity.path=[];entity.pi=0;entity._target=null;}return aiGone;}
 let joyVec={x:0,y:0},sprinting=false,keys={};
 
 function toast(msg){const t=$("toast");t.textContent=msg;t.style.opacity=1;clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity=0,2600);}
 let ws=null,roomCode="",publicRoom=false,matchTimer=null;
 function send(obj){try{if(ws&&ws.readyState===1)ws.send(JSON.stringify(obj));}catch(e){}}
+function sendModeSel(){send({t:"modeSel",gameMode:gameMode,ghostId:ghostId,mazeLevel:mazeLevel,infectMode:infectMode,ghostRandom:ghostRandom});}
+function applyVotes(m){if(m.votes)votes=m.votes;if(m.voteCounts)voteCounts=m.voteCounts;refreshVoteDots();}
+function refreshVoteDots(){const map={normal:"voteNormal",ghost:"voteGhost",duel:"voteDuel"};
+  for(const mode in map){const el=$(map[mode]);if(!el)continue;
+    el.innerHTML="<i></i>".repeat(Math.max(0,Math.min(7,voteCounts[mode]|0)));}
+  $("modeNormalBtn").classList.toggle("voted",votes[myId]==="normal");
+  $("modeGhostBtn").classList.toggle("voted",votes[myId]==="ghost");
+  $("modeDuelBtn").classList.toggle("voted",votes[myId]==="duel");}
 function wsUrl(){return (location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws";}
 function connectWS(firstMsg,onFail){
   if(location.protocol==="file:"){onFail(t("fileNoServer"));return;}
@@ -1616,12 +1763,12 @@ function connectWS(firstMsg,onFail){
   ws.onerror=()=>{if(!opened)onFail(t("noServerHttps"));};
   ws.onclose=()=>{if(mode!=="menu"&&mode!=="ended"){alert(t("connLost"));location.reload();}};
 }
-function rosterMsg(){return{t:"roster",started:started,gameMode:gameMode,ghostId:ghostId,mazeLevel:mazeLevel,infectMode:infectMode,players:[...players.entries()].map(([id,p])=>({id:id,name:p.name,x:p.x,y:p.y,a:p.a,outfit:p.outfit||null,escaped:!!p.escaped,done:!!p.done,light:p.light!==false,sk:p.sk||0,gun:!!p.gun}))};}
+function rosterMsg(){return{t:"roster",started:started,gameMode:gameMode,ghostId:ghostId,mazeLevel:mazeLevel,infectMode:infectMode,ghostRandom:ghostRandom,votes:votes,voteCounts:voteCounts,players:[...players.entries()].map(([id,p])=>({id:id,name:p.name,x:p.x,y:p.y,a:p.a,outfit:p.outfit||null,escaped:!!p.escaped,done:!!p.done,light:p.light!==false,sk:p.sk||0,gun:!!p.gun}))};}
 
 window.onNetStatus=function(s){};
 window.onNet=function(str){
   let m;try{m=JSON.parse(str);}catch(e){return;}
-  if(m.t==="welcome"){myId=m.id;seed=m.seed;started=!!m.started;if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;if(m.mazeLevel)mazeLevel=m.mazeLevel;if(m.infectMode!==undefined)infectMode=!!m.infectMode;roomCode=m.code||roomCode;publicRoom=!!m.public;isHost=!!m.host;$("ipShow").textContent=publicRoom?t("publicMatchShort"):roomCode;
+  if(m.t==="welcome"){myId=m.id;seed=m.seed;started=!!m.started;if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;if(m.mazeLevel)mazeLevel=m.mazeLevel;if(m.infectMode!==undefined)infectMode=!!m.infectMode;if(m.ghostRandom!==undefined)ghostRandom=!!m.ghostRandom;applyVotes(m);roomCode=m.code||roomCode;publicRoom=!!m.public;isHost=!!m.host;$("ipShow").textContent=publicRoom?t("publicMatchShort"):roomCode;
     players.set(myId,{name:myName,x:SPAWN.x,y:SPAWN.y,a:0.6,tx:SPAWN.x,ty:SPAWN.y,ta:0.6,outfit:myOutfit});
     send({t:"hello",id:myId,name:myName,outfit:myOutfit});
     showLobby(isHost);
@@ -1629,10 +1776,23 @@ window.onNet=function(str){
   }
   else if(m.t==="join"){if(isHost){items.forEach((it,i)=>{if(it.taken)send({t:"pickup",item:i});});guns.forEach((g,i)=>{if(g.taken)send({t:"gunPickup",gun:i});});send(rosterMsg());send({t:"hello",id:0,name:myName,outfit:myOutfit});refreshLobby();}}
   else if(m.t==="hello"){const p=players.get(m.id)||{x:SPAWN.x,y:SPAWN.y,a:0.6,tx:SPAWN.x,ty:SPAWN.y,ta:0.6};p.name=m.name;if(m.outfit)p.outfit=m.outfit;if(m.escaped)p.escaped=true;players.set(m.id,p);refreshAiGone();refreshLobby();}
-  else if(m.t==="modeSel"){gameMode=m.gameMode||"normal";ghostId=(m.ghostId===undefined?null:m.ghostId);if(m.mazeLevel)mazeLevel=m.mazeLevel;if(m.infectMode!==undefined)infectMode=!!m.infectMode;refreshLobby();}
-  else if(m.t==="roster"){if(m.public!==undefined)publicRoom=!!m.public;if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;if(m.mazeLevel)mazeLevel=m.mazeLevel;if(m.infectMode!==undefined)infectMode=!!m.infectMode;for(const q of m.players){const p=players.get(q.id)||{};Object.assign(p,{name:q.name,x:q.x,y:q.y,a:q.a,tx:q.x,ty:q.y,ta:q.a,outfit:q.outfit||p.outfit,escaped:!!q.escaped,done:!!q.done,light:q.light!==false,sk:q.sk||0,gun:!!q.gun});players.set(q.id,p);}refreshAiGone();refreshLobby();}
+  else if(m.t==="modeSel"){gameMode=m.gameMode||"normal";ghostId=(m.ghostId===undefined?null:m.ghostId);if(m.mazeLevel)mazeLevel=m.mazeLevel;if(m.infectMode!==undefined)infectMode=!!m.infectMode;if(m.ghostRandom!==undefined)ghostRandom=!!m.ghostRandom;refreshLobby();}
+  else if(m.t==="votes"){applyVotes(m);refreshLobby();}
+  else if(m.t==="startError"){$("lobbyMsg").textContent=t(m.code||"errorGeneric");$("startBtn").disabled=false;}
+  else if(m.t==="duelPick"){onDuelPick(m);}
+  else if(m.t==="duelRound"){onDuelRound(m);}
+  else if(m.t==="duelEnd"){onDuelEnd(m);}
+  else if(m.t==="surrendered"){toast(t("surrenderedOther",{name:m.name||t("someone")}));}
+  else if(m.t==="newGhost"){ghostId=m.ghostId;const gp=players.get(m.ghostId);if(gp)gp.escaped=true;refreshAiGone();
+    if(m.ghostId===myId){myEscaped=true;ammo=0;updateShootBtn();const hs=nearestOpenCenter(exitPos.x,exitPos.y,false);me.x=hs.x;me.y=hs.y;me.a=Math.atan2(SPAWN.y-me.y,SPAWN.x-me.x);toast(t("youNewGhost"));buzz(140,0.6);}
+    else toast(t("newGhost",{name:m.name||t("someone")}));
+    updateLightBtn();updateSkillBtn();sendPos(1);}
+  else if(m.t==="roster"){if(m.public!==undefined)publicRoom=!!m.public;if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;if(m.mazeLevel)mazeLevel=m.mazeLevel;if(m.infectMode!==undefined)infectMode=!!m.infectMode;if(m.ghostRandom!==undefined)ghostRandom=!!m.ghostRandom;applyVotes(m);for(const q of m.players){const p=players.get(q.id)||{};Object.assign(p,{name:q.name,x:q.x,y:q.y,a:q.a,tx:q.x,ty:q.y,ta:q.a,outfit:q.outfit||p.outfit,escaped:!!q.escaped,done:!!q.done,light:q.light!==false,sk:q.sk||0,gun:!!q.gun});players.set(q.id,p);}refreshAiGone();refreshLobby();}
   else if(m.t==="leave"){const p=players.get(m.id);players.delete(m.id);if(p&&mode==="playing")toast(t("leftGame",{name:p.name}));refreshLobby();checkAllEscaped();}
-  else if(m.t==="start"){clearInterval(matchTimer);if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;if(m.mazeLevel)mazeLevel=m.mazeLevel;if(m.infectMode!==undefined)infectMode=!!m.infectMode;if(!started){started=true;beginGame();}}
+  else if(m.t==="start"){clearInterval(matchTimer);if(m.gameMode)gameMode=m.gameMode;if(m.ghostId!==undefined)ghostId=m.ghostId;if(m.mazeLevel)mazeLevel=m.mazeLevel;if(m.infectMode!==undefined)infectMode=!!m.infectMode;if(m.ghostRandom!==undefined)ghostRandom=!!m.ghostRandom;if(m.seed!==undefined)seed=m.seed;
+    if(m.duel)duel={round:m.duel.round,scores:m.duel.scores,ghostId:m.duel.ghostId,humanId:m.duel.humanId,phase:"pick",pickEndsAt:performance.now()+(m.duel.pickMs||10000),endsAt:0};
+    if(!started){started=true;beginGame();}
+    if(m.randomGhostName)setTimeout(()=>toast(t("randomGhostPicked",{name:m.randomGhostName})),600);}
   else if(m.t==="pos"){const p=players.get(m.id);if(p){p.tx=m.x;p.ty=m.y;p.ta=m.a;if(m.tp){p.x=m.x;p.y=m.y;}if(m.e)p.escaped=true;if(m.d)p.done=true;p.prot=!!m.pr;if(m.lt!==undefined)p.light=!!m.lt;if(m.sk!==undefined)p.sk=m.sk;if(m.gn!==undefined)p.gun=!!m.gn;}
     else players.set(m.id,{name:t("player")+m.id,x:m.x,y:m.y,a:m.a,tx:m.x,ty:m.y,ta:m.a,escaped:!!m.e,done:!!m.d,prot:!!m.pr,light:m.lt===undefined?true:!!m.lt,sk:m.sk||0,gun:!!m.gn});refreshAiGone();}
   else if(m.t==="ent"){if(!isHost&&!refreshAiGone()){entity.tx=m.x;entity.ty=m.y;if(Math.hypot(m.x-entity.x,m.y-entity.y)>6){entity.x=m.x;entity.y=m.y;}}} // gun teleport: snap, no sliding
@@ -1650,13 +1810,18 @@ window.onNet=function(str){
   else if(m.t==="promote"){isHost=true;if(mode==="lobby")showLobby(true);else toast(t("promoteHost"));}
   else if(m.t==="matchReady"||m.t==="matchCountdown"){clearInterval(matchTimer);refreshLobby();}
   else if(m.t==="matchWaiting"){clearInterval(matchTimer);refreshLobby();}
-  else if(m.t==="error"){$("menuMsg").textContent=m.msg==="找不到這個房間代碼，確認代碼打對、房主還在房間裡"?t("errRoomNotFound"):m.msg==="房間滿了（最多 8 人）"?t("errRoomFull"):(m.msg||t("errorGeneric"));$("joinBtn").disabled=false;$("hostBtn").disabled=false;$("matchBtn").disabled=false;if(ws)try{ws.close();}catch(e){}ws=null;}
+  else if(m.t==="error"){$("menuMsg").textContent=m.code==="duelFull"?t("errDuelFull"):m.msg==="找不到這個房間代碼，確認代碼打對、房主還在房間裡"?t("errRoomNotFound"):m.msg==="房間滿了（最多 8 人）"?t("errRoomFull"):(m.msg||t("errorGeneric"));$("joinBtn").disabled=false;$("hostBtn").disabled=false;$("matchBtn").disabled=false;if(ws)try{ws.close();}catch(e){}ws=null;}
 };
 function refreshLobby(){
-  if(gameMode==="ghost"&&(ghostId===null||!players.has(ghostId)))ghostId=isHost?myId:(players.size?Math.min(...players.keys()):null);
-  $("modeNormalBtn").classList.toggle("on",gameMode!=="ghost");
+  if(gameMode==="ghost"&&!ghostRandom&&(ghostId===null||!players.has(ghostId)))ghostId=isHost?myId:(players.size?Math.min(...players.keys()):null);
+  $("modeNormalBtn").classList.toggle("on",gameMode==="normal");
   $("modeGhostBtn").classList.toggle("on",gameMode==="ghost");
-  $("modeNormalBtn").disabled=!isHost;$("modeGhostBtn").disabled=!isHost;
+  $("modeDuelBtn").classList.toggle("on",gameMode==="duel");
+  refreshVoteDots(); // non-host buttons stay enabled: tapping votes for that mode
+  $("randomGhostBtn").textContent=t("randomGhost",{state:t(ghostRandom?"on":"off")});
+  $("randomGhostBtn").classList.toggle("on",gameMode==="ghost"&&ghostRandom);
+  $("randomGhostBtn").disabled=!isHost||gameMode!=="ghost";
+  $("ghostRow").style.display=gameMode==="ghost"?"flex":"none";
   $("infectBtn").textContent=t("infectMode",{state:t(infectMode?"on":"off")});
   $("infectBtn").classList.toggle("on",gameMode==="ghost"&&infectMode);
   $("infectBtn").disabled=!isHost||gameMode!=="ghost";
@@ -1670,17 +1835,23 @@ function refreshLobby(){
   $("roomHint").textContent=t(publicRoom?"publicRoomHint":"roomHint");
   if(publicRoom)$("lobbyMsg").textContent=players.size>=2?t(isHost?"publicMatchedHost":"publicMatchedWait",{n:players.size}):t("publicWaiting");
   else $("lobbyMsg").textContent=t(isHost?"lobbyHostWait":"lobbyWaitHost");
-  $("ghostHint").textContent=gameMode==="ghost"?(t(isHost?"ghostHintHost":"ghostHintWait")+t(infectMode?(players.size>2?"infectOn":"infectOnNeed"):"infectOff")):"";
+  $("ghostHint").textContent=(gameMode==="ghost"?(t(isHost?"ghostHintHost":"ghostHintWait")+t(infectMode?(players.size>2?"infectOn":"infectOnNeed"):"infectOff")):gameMode==="duel"?t("duelHint"):"")+(isHost?"":" "+t("voteHint"));
   $("playersTitle").textContent=t(gameMode==="ghost"?(isHost?"playersPickGhost":"playersHostPick"):"playersList");
   $("players").innerHTML=[...players.entries()].map(([id,p])=>
-    '<button type="button" class="pick'+(gameMode==="ghost"&&id===ghostId?" ghost":"")+'" data-id="'+id+'"'+(isHost&&gameMode==="ghost"?"":" disabled")+'>'+(id===0?t("hostTag"):"")+escapeHtml(p.name||(t("player")+id))+(id===myId?t("youTag"):"")+(gameMode==="ghost"&&id===ghostId?t("ghostTag"):gameMode==="ghost"&&isHost?t("pickMeGhost"):"")+"</button>").join("");
+    '<button type="button" class="pick'+(gameMode==="ghost"&&!ghostRandom&&id===ghostId?" ghost":"")+'" data-id="'+id+'"'+(isHost&&gameMode==="ghost"?"":" disabled")+'>'+(id===0?t("hostTag"):"")+escapeHtml(p.name||(t("player")+id))+(id===myId?t("youTag"):"")+(gameMode==="ghost"&&!ghostRandom&&id===ghostId?t("ghostTag"):gameMode==="ghost"&&isHost?t("pickMeGhost"):"")+"</button>").join("");
 }
 $("players").addEventListener("click",e=>{const el=e.target.closest?e.target.closest(".pick"):null;
-  if(!el||!isHost||gameMode!=="ghost")return;ghostId=+el.dataset.id;
-  send({t:"modeSel",gameMode:gameMode,ghostId:ghostId,mazeLevel:mazeLevel,infectMode:infectMode});refreshLobby();});
+  if(!el||!isHost||gameMode!=="ghost")return;ghostId=+el.dataset.id;ghostRandom=false;
+  sendModeSel();refreshLobby();});
 function setGameMode(m){if(!isHost)return;gameMode=m;
-  if(gameMode==="ghost"&&(ghostId===null||!players.has(ghostId)))ghostId=myId;
-  send({t:"modeSel",gameMode:gameMode,ghostId:ghostId,mazeLevel:mazeLevel,infectMode:infectMode});refreshLobby();}
+  if(gameMode==="ghost"&&!ghostRandom&&(ghostId===null||!players.has(ghostId)))ghostId=myId;
+  sendModeSel();refreshLobby();}
+function modeBtnClick(m){ // host picks the mode; everyone else votes with a dot (tap again to cancel)
+  if(isHost){setGameMode(m);return;}
+  if(votes[myId]===m)delete votes[myId];else votes[myId]=m;
+  voteCounts={normal:0,ghost:0,duel:0};
+  for(const id in votes)if(+id!==0&&voteCounts[votes[id]]!==undefined)voteCounts[votes[id]]++;
+  refreshVoteDots();send({t:"vote",mode:m});}
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function showLobby(host){
@@ -1711,7 +1882,7 @@ $("joinBtn").onclick=()=>{
   connectWS({t:"joinRoom",code:code,name:myName,outfit:myOutfit},msg=>{$("menuMsg").textContent=msg;$("joinBtn").disabled=false;});
 };
 $("soloBtn").onclick=()=>{
-  myName=$("nameIn").value.trim()||t("player");isHost=true;myId=0;seed=(Math.random()*1e9)|0;started=true;
+  myName=$("nameIn").value.trim()||t("player");isHost=true;myId=0;seed=(Math.random()*1e9)|0;started=true;gameMode="normal";duel=null;votes={};
   players.clear();players.set(0,{name:myName,x:SPAWN.x,y:SPAWN.y,a:0.6,tx:SPAWN.x,ty:SPAWN.y,ta:0.6,outfit:myOutfit});
   beginGame();
 };
@@ -1742,40 +1913,155 @@ function reportSoloScore(type){ // solo has no room socket: report straight to t
   if(ws&&ws.readyState===1)return; // multiplayer is counted by the server from shot/catch messages
   try{fetch("/leaderboard/score",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:type,name:myName})}).catch(()=>{});}catch(e){}
 }
-function setMazeLevel(l){if(!isHost)return;mazeLevel=l;
-  send({t:"modeSel",gameMode:gameMode,ghostId:ghostId,mazeLevel:mazeLevel,infectMode:infectMode});refreshLobby();}
+function setMazeLevel(l){if(!isHost)return;mazeLevel=l;sendModeSel();refreshLobby();}
 $("mazeLowBtn").onclick=()=>setMazeLevel("low");
 $("mazeMidBtn").onclick=()=>setMazeLevel("mid");
 $("mazeHighBtn").onclick=()=>setMazeLevel("high");
-$("modeNormalBtn").onclick=()=>setGameMode("normal");
-$("modeGhostBtn").onclick=()=>setGameMode("ghost");
-$("infectBtn").onclick=()=>{if(!isHost||gameMode!=="ghost")return;infectMode=!infectMode;send({t:"modeSel",gameMode:gameMode,ghostId:ghostId,mazeLevel:mazeLevel,infectMode:infectMode});refreshLobby();};
-$("startBtn").onclick=()=>{if(publicRoom&&players.size<2){$("lobbyMsg").textContent=t("publicNeed2");return;}if(gameMode==="ghost"&&players.size<2){$("lobbyMsg").textContent=t("ghostNeed2");return;}started=true;send({t:"start",gameMode:gameMode,ghostId:ghostId,mazeLevel:mazeLevel,infectMode:infectMode});beginGame();};
+$("modeNormalBtn").onclick=()=>modeBtnClick("normal");
+$("modeGhostBtn").onclick=()=>modeBtnClick("ghost");
+$("modeDuelBtn").onclick=()=>modeBtnClick("duel");
+$("randomGhostBtn").onclick=()=>{if(!isHost||gameMode!=="ghost")return;ghostRandom=!ghostRandom;sendModeSel();refreshLobby();};
+$("infectBtn").onclick=()=>{if(!isHost||gameMode!=="ghost")return;infectMode=!infectMode;sendModeSel();refreshLobby();};
+$("startBtn").onclick=()=>{if(publicRoom&&players.size<2){$("lobbyMsg").textContent=t("publicNeed2");return;}
+  if(gameMode==="ghost"&&players.size<2){$("lobbyMsg").textContent=t("ghostNeed2");return;}
+  if(gameMode==="duel"&&players.size!==2){$("lobbyMsg").textContent=t("duelNeed2");return;}
+  $("startBtn").disabled=true; // server echo starts everyone (random ghost / 1v1 roles are drawn there)
+  send({t:"start",gameMode:gameMode,ghostId:ghostId,mazeLevel:mazeLevel,infectMode:infectMode,ghostRandom:ghostRandom});};
 $("leaveBtn").onclick=()=>{try{if(ws)ws.close();}catch(e){}location.reload();};
 $("againBtn").onclick=()=>{try{if(ws)ws.close();}catch(e){}location.reload();};
 
 function beginGame(){
-  genMaze(seed,mazeLevel);
-  me={x:SPAWN.x,y:SPAWN.y,a:0.25};sanity=100;myEscaped=false;myDone=false;aiGone=(gameMode==="ghost");escapeTime=0;protectUntil=0;hunterCd=0;exitHintMin=-1;statCaught=0;statCatch=0;statAlmond=0;statGhostHit=0;ammo=0;mapBig=false;myLight=true;skillCdUntil=0;skillActiveUntil=0;myPuddle=false;slowUntil=0;updateLightBtn();updateSkillBtn();$("minimap").classList.remove("big");$("minimap").width=260;$("minimap").height=260;updateShootBtn();
-  for(const[id,p]of players){p.escaped=(gameMode==="ghost"&&id===ghostId);p.done=false;p.prot=false;p.walkPhase=0;p.light=true;p.sk=0;}joyVec={x:0,y:0};sprinting=false;lastT=performance.now();stamina=100;elapsed=0;startTime=performance.now();
+  genMaze(seed,mazeLevel,gameMode==="duel"?35:65); // 1v1 map is smaller: 35x35
+  document.body.classList.toggle("duel",gameMode==="duel");
+  $("duelHud").style.display=gameMode==="duel"?"block":"none";
+  $("rematchBtn").classList.add("hidden");
+  me={x:SPAWN.x,y:SPAWN.y,a:0.25};sanity=100;myEscaped=false;myDone=false;aiGone=(gameMode==="ghost"||gameMode==="duel");escapeTime=0;protectUntil=0;hunterCd=0;exitHintMin=-1;statCaught=0;statCatch=0;statAlmond=0;statGhostHit=0;ammo=0;mapBig=false;myLight=true;skillCdUntil=0;skillActiveUntil=0;myPuddle=false;slowUntil=0;updateLightBtn();updateSkillBtn();$("minimap").classList.remove("big");$("minimap").width=260;$("minimap").height=260;updateShootBtn();
+  for(const[id,p]of players){p.escaped=((gameMode==="ghost"||gameMode==="duel")&&id===ghostId);p.done=false;p.prot=false;p.walkPhase=0;p.light=true;p.sk=0;}joyVec={x:0,y:0};sprinting=false;lastT=performance.now();stamina=100;elapsed=0;startTime=performance.now();
   const es=nearestOpenCenter(exitPos.x,exitPos.y,false); // entity starts AT the exit, guarding it
   entity={x:es.x,y:es.y,path:[],pi:0,repath:0,tx:es.x,ty:es.y};
   mode="playing";
   $("menu").classList.add("hidden");$("lobby").classList.add("hidden");$("endPanel").classList.add("hidden");$("outfitPanel").classList.add("hidden");
   $("hud").style.display="block";
-  if(gameMode==="ghost"&&myId===ghostId){myEscaped=true;updateSkillBtn();const hs=nearestOpenCenter(exitPos.x,exitPos.y,false) /* hunter starts at the exit */;
+  if(gameMode==="duel"&&duel){ // first: ghost picks an entity (10s), human waits; round starts on duelRound
+    myEscaped=myId===duel.ghostId;
+    if(myEscaped){const hs=nearestOpenCenter(exitPos.x,exitPos.y,false);me.x=hs.x;me.y=hs.y;me.a=Math.atan2(SPAWN.y-me.y,SPAWN.x-me.x);}
+    showDuelPick();
+  }
+  else if(gameMode==="ghost"&&myId===ghostId){myEscaped=true;updateSkillBtn();const hs=nearestOpenCenter(exitPos.x,exitPos.y,false) /* hunter starts at the exit */;
     me.x=hs.x;me.y=hs.y;me.a=Math.atan2(SPAWN.y-me.y,SPAWN.x-me.x);
     toast(t("youAreGhost"));}
   else if(gameMode==="ghost"){const gp=players.get(ghostId);
     toast(t("ghostIs",{name:gp?gp.name:t("someone")}));}
   else toast(t("controlsHint"));
+  updateLightBtn();updateSkillBtn();updateShootBtn(); // ghost screen has NO flashlight button
   initAudio();
 }
+// ---------- 1v1 ----------
+function duelScoreText(){if(!duel)return "0 : 0";const ids=[...players.keys()];
+  const a=ids.includes(myId)?myId:ids[0],b=ids.find(id=>id!==a);
+  return (duel.scores[a]|0)+" : "+(duel.scores[b]|0);}
+function fmtTime(sec){sec=Math.max(0,Math.ceil(sec));return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");}
+function updateDuelHud(){if(gameMode!=="duel"||!duel)return;
+  $("duelScore").textContent=duelScoreText();
+  const now=performance.now();
+  $("duelTime").textContent=duel.phase==="pick"?fmtTime((duel.pickEndsAt-now)/1000):fmtTime((duel.endsAt-now)/1000);}
+function showDuelPick(){
+  if(!duel)return;
+  $("duelHud").style.display="block";updateDuelHud();
+  const mine=myId===duel.ghostId;
+  $("duelPickTitle").textContent=t("duelRoundTxt",{n:duel.round})+" · "+t(mine?"duelPickTitle":"duelPickWait");
+  $("duelPickDesc").textContent=mine?t("duelPickDesc"):"";
+  const list=$("duelPickList");list.innerHTML="";
+  if(mine)GHOST_SKINS.forEach((sk,kind)=>{const b=document.createElement("button");b.type="button";
+    b.innerHTML=escapeHtml(sk.name)+"<small>"+escapeHtml(t(sk.skill))+"</small>";
+    b.onclick=()=>{send({t:"duelPick",kind:kind});list.innerHTML="";$("duelPickDesc").textContent="";};
+    list.appendChild(b);});
+  $("duelPick").classList.remove("hidden");
+  clearInterval(showDuelPick._t);
+  showDuelPick._t=setInterval(()=>{if(!duel||duel.phase!=="pick"){clearInterval(showDuelPick._t);return;}
+    $("duelPickTime").textContent=Math.max(0,Math.ceil((duel.pickEndsAt-performance.now())/1000));updateDuelHud();},200);
+  $("duelPickTime").textContent=Math.max(0,Math.ceil((duel.pickEndsAt-performance.now())/1000));
+}
+function onDuelPick(m){ // next round (or rematch): roles/scores from server, ghost picks again
+  if(gameMode!=="duel")gameMode="duel";
+  duel={round:m.round,scores:m.scores||{},ghostId:m.ghostId,humanId:m.humanId,phase:"pick",
+    pickEndsAt:performance.now()+(m.pickMs||10000),endsAt:0};
+  ghostId=m.ghostId;seed=m.seed;started=true;mode="playing";
+  genMaze(seed,mazeLevel,35);
+  document.body.classList.add("duel");
+  $("menu").classList.add("hidden");$("lobby").classList.add("hidden");$("endPanel").classList.add("hidden");
+  $("hud").style.display="block";
+  myEscaped=myId===duel.ghostId;myDone=false;ammo=0;sanity=100;stamina=100;myLight=true;
+  skillCdUntil=0;skillActiveUntil=0;myPuddle=false;slowUntil=0;protectUntil=0;hunterCd=0;exitHintMin=-1;
+  elapsed=0;startTime=performance.now();lastT=performance.now();
+  for(const[id,p]of players){p.escaped=id===duel.ghostId;p.done=false;p.prot=false;p.light=true;p.sk=0;}
+  if(myEscaped){const hs=nearestOpenCenter(exitPos.x,exitPos.y,false);me={x:hs.x,y:hs.y,a:Math.atan2(SPAWN.y-hs.y,SPAWN.x-hs.x)};}
+  else me={x:SPAWN.x,y:SPAWN.y,a:0.25};
+  const es=nearestOpenCenter(exitPos.x,exitPos.y,false);
+  entity={x:es.x,y:es.y,path:[],pi:0,repath:0,tx:es.x,ty:es.y};aiGone=true;
+  if(m.lastWinner!==undefined){const reason=t(m.reason==="catch"?"duelReasonCatch":m.reason==="escape"?"duelReasonEscape":"duelReasonTime");
+    toast((m.lastWinner===myId?t("duelWinRound"):t("duelLoseRound"))+" "+reason);}
+  updateLightBtn();updateSkillBtn();updateShootBtn();showDuelPick();initAudio();
+}
+function onDuelRound(m){
+  if(!duel)duel={round:m.round,scores:m.scores||{},ghostId:m.ghostId,humanId:m.humanId};
+  duel.round=m.round;duel.scores=m.scores||duel.scores;duel.ghostId=m.ghostId;duel.humanId=m.humanId;
+  duel.phase="play";duel.endsAt=performance.now()+(m.roundMs||180000);ghostId=m.ghostId;
+  clearInterval(showDuelPick._t);$("duelPick").classList.add("hidden");
+  if(m.seed!==undefined&&m.seed!==seed){seed=m.seed;genMaze(seed,mazeLevel,35);}
+  myEscaped=myId===duel.ghostId;myDone=false;sanity=100;stamina=100;myLight=true;
+  skillCdUntil=0;skillActiveUntil=0;myPuddle=false;slowUntil=0;protectUntil=0;hunterCd=0;exitHintMin=-1;
+  elapsed=0;startTime=performance.now();lastT=performance.now();
+  for(const[id,p]of players){p.escaped=id===duel.ghostId;p.done=false;p.prot=false;p.light=true;p.sk=0;
+    if(id===duel.ghostId){p.outfit=Object.assign({},p.outfit||{},{ghost:m.kind});}}
+  if(myEscaped){myOutfit.ghost=m.kind;const hs=nearestOpenCenter(exitPos.x,exitPos.y,false);
+    me={x:hs.x,y:hs.y,a:Math.atan2(SPAWN.y-hs.y,SPAWN.x-hs.x)};ammo=0;toast(t("duelYouGhost"));}
+  else{me={x:SPAWN.x,y:SPAWN.y,a:0.25};ammo=5;toast(t("duelYouHuman"));} // human starts each round with a gun (5 shots)
+  updateLightBtn();updateSkillBtn();updateShootBtn();updateDuelHud();sendPos(1);buzz(120,0.4);
+}
+function onDuelEnd(m){
+  if(duel){duel.phase="over";duel.scores=m.scores||duel.scores;}
+  clearInterval(showDuelPick._t);$("duelPick").classList.add("hidden");$("surrenderModal").classList.add("hidden");
+  mode="ended";joyEnd();$("hud").style.display="none";$("endPanel").classList.remove("hidden");
+  const won=m.winnerId===myId;
+  $("endTitle").textContent=t(won?"duelMatchWin":"duelMatchLose");
+  $("endText").textContent=(m.reason==="surrender"&&won?t("duelSurrenderWin")+" ":"")+duelScoreText();
+  $("statCaught").textContent=statCaught;$("statCatch").textContent=statCatch;
+  $("statGhostHit").textContent=statGhostHit;$("statAlmond").textContent=statAlmond;
+  const rb=$("rematchBtn");rb.classList.remove("hidden");rb.disabled=false;rb.textContent=t("rematch");
+  buzz(won?660:160,0.5);
+}
+$("rematchBtn").onclick=()=>{const rb=$("rematchBtn");rb.disabled=true;rb.textContent=t("rematchWait");send({t:"duelRematch"});};
+// surrender: top-left button, confirm first (anti mis-tap). 1v1 = lose the match; other modes = leave, others keep playing.
+$("surrenderBtn").addEventListener("click",e=>{e.stopPropagation();if(mode!=="playing")return;
+  $("surrenderDesc").textContent=t(gameMode==="duel"?"surrenderDescDuel":"surrenderDesc");
+  $("surrenderModal").classList.remove("hidden");});
+$("surrenderNo").onclick=()=>$("surrenderModal").classList.add("hidden");
+$("surrenderYes").onclick=()=>{ $("surrenderModal").classList.add("hidden");
+  send({t:"surrender"});
+  mode="menu"; // suppress the connection-lost alert: this leave is intentional
+  setTimeout(()=>{try{if(ws)ws.close();}catch(e){}location.reload();},180);};
+// fullscreen: icon button next to surrender, expand <-> shrink, really enters/exits
+function fsElement(){return document.fullscreenElement||document.webkitFullscreenElement||null;}
+function syncFsBtn(){$("fsBtn").classList.toggle("isFs",!!fsElement());}
+document.addEventListener("fullscreenchange",syncFsBtn);
+document.addEventListener("webkitfullscreenchange",syncFsBtn);
+$("fsBtn").addEventListener("click",async e=>{e.stopPropagation();
+  try{
+    if(fsElement()){await (document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen());}
+    else{const el=document.documentElement;
+      const req=el.requestFullscreen||el.webkitRequestFullscreen;
+      if(!req)throw new Error("unsupported");
+      await req.call(el);}
+  }catch(err){toast(t("fsUnsupported"));}
+  syncFsBtn();});
 function remainingCount(){let n=0;for(const[id,p]of players)if(!(id===myId?(myEscaped||myDone):(p.escaped||p.done)))n++;return n;}
 function checkAllEscaped(){
+  if(gameMode==="duel")return;
   if(mode!=="playing"||!players.size)return;
   if(remainingCount()===0){const t=Math.round(elapsed);send({t:"allwin",time:t});endGameAll(t);}}
 function becomeEscaped(){
+  if(gameMode==="duel"){if(duel&&duel.phase==="play"&&!myEscaped){duel.phase="wait";send({t:"escaped",id:myId,name:myName,time:Math.round(elapsed),duel:1});}return;}
   if(myEscaped||myDone)return;
   const infect=gameMode!=="ghost"||(infectMode&&players.size>2); // infection only in ghost mode with >2 players; normal mode keeps old hunter rule
   escapeTime=Math.round(elapsed);sanity=100;stamina=100;ammo=0;updateShootBtn();
@@ -1797,10 +2083,12 @@ function endGameAll(time){
   $("hud").style.display="none";$("endPanel").classList.remove("hidden");
   $("endTitle").textContent=t("endTitleAll");
   $("statCaught").textContent=statCaught;$("statCatch").textContent=statCatch;$("statGhostHit").textContent=statGhostHit;$("statAlmond").textContent=statAlmond;
+  $("rematchBtn").classList.add("hidden");
   $("endText").textContent=t("endTextAll",{time:time||Math.round(elapsed)})+(gameMode==="ghost"&&myId===ghostId?t("endYouGhost",{n:statCatch}):escapeTime?t("endYouEscaped",{time:escapeTime})+(myDone?t("period"):t("endThenHunter",{hunter:t(gameMode==="ghost"?"ghostWord":"entityWord")})):"");
   try{if(ws)ws.close();}catch(e){}
 }
 function onCaught(byName){
+  if(gameMode==="duel"){if(duel&&duel.phase==="play"&&!myEscaped){statCaught++;duel.phase="wait";toast(t("caughtBy",{name:byName||t("ghostWord")}));buzz(180,0.4);}return;}
   if(myEscaped||myDone||mode!=="playing")return;
   statCaught++;
   sanity=100;toast(t("caughtBy",{name:byName||t("entityWord")})); // back at spawn: sanity refills fully
@@ -1909,7 +2197,7 @@ function lookMove(x,y){if(!lookLast)return;me.a+=(x-lookLast.x)*0.0052;lookLast=
 // by the touch handlers below instead of being disabled. Mouse/pen use pointer.
 document.addEventListener("pointerdown",e=>{
   if(mode!=="playing"||e.pointerType==="touch")return;
-  if(e.target.closest&&e.target.closest("#sprintBtn,#shootBtn,#lightBtn,#skillBtn,#minimap"))return;
+  if(e.target.closest&&e.target.closest("#sprintBtn,#shootBtn,#lightBtn,#skillBtn,#minimap,#surrenderBtn,#fsBtn,.modalWrap"))return;
   e.preventDefault();
   if(e.clientX<innerWidth*0.45&&joyId===null)joyStart("p"+e.pointerId,e.clientX,e.clientY);
   else if(lookId===null){lookId="p"+e.pointerId;lookLast={x:e.clientX,y:e.clientY};}
@@ -1927,7 +2215,7 @@ document.addEventListener("pointercancel",pointerEnd);
 // Touch fallback (older WebViews without Pointer Events) + block scroll/zoom stealing drags
 document.addEventListener("touchstart",e=>{
   if(mode!=="playing")return;
-  if(e.target.closest&&e.target.closest("#sprintBtn,#shootBtn,#lightBtn,#skillBtn,#minimap"))return; // buttons handle themselves
+  if(e.target.closest&&e.target.closest("#sprintBtn,#shootBtn,#lightBtn,#skillBtn,#minimap,#surrenderBtn,#fsBtn,.modalWrap"))return; // buttons handle themselves
   e.preventDefault();
   for(const t of e.changedTouches){
     if(t.clientX<innerWidth*0.45&&joyId===null)joyStart("t"+t.identifier,t.clientX,t.clientY);
@@ -2014,11 +2302,14 @@ function updateSkillBtn(){const b=$("skillBtn");if(!b)return;const kind=myGhostK
   b.dataset.state=state;}
 let _actT=-1;
 function updateActionBtns(){ // sprint stamina sweep + flashlight state, each on its own button
+  document.body.classList.toggle("ghostHud",!!myEscaped); // joystick/buttons switch skin the moment you become a ghost
+  const sb3=$("sanBar");if(sb3)sb3.classList.toggle("low",sanity<35&&!myEscaped);
   if(elapsed-_actT<0.05)return;_actT=elapsed;
   const sb2=$("sprintBtn");
   if(sb2){sb2.style.setProperty("--cd",((100-stamina)/100*360).toFixed(1)+"deg");
     sb2.classList.toggle("exhausted",stamina<15);}
-  const lb2=$("lightBtn");if(lb2)lb2.style.setProperty("--cd",myLight?"0deg":"360deg");
+  const lb2=$("lightBtn");if(lb2){lb2.style.setProperty("--cd",myLight?"0deg":"360deg");
+    lb2.style.display=(myEscaped||myDone)?"none":"block";} // becoming a ghost hides it immediately
   updateSkillBtn();}
 function useSkill(){if(mode!=="playing"||!myEscaped)return;const kind=myGhostKind(),sk=GHOST_SKINS[kind];
   if(kind===1){ // black liquid: toggle floor puddle; can move, cannot catch; cd starts after restore
@@ -2098,6 +2389,7 @@ function shoot(){
 
 // minimap (top-right): click to enlarge (route + your position); players' relative positions; after 3:00 the maze route (walls/corridors) is revealed and the exit red dot flashes every 15s if still inside
 let _mmT=0;
+function lightExposed(){return (elapsed%15)<2;} // flashlight-off humans flash on the ghost minimap for 2s every 15s
 function drawMinimap(){
   if(elapsed-_mmT<0.12)return;_mmT=elapsed;
   const mm=$("minimap");if(!mm)return;const g=mm.getContext("2d"),S=mm.width,pad=10,span=MS*CS;
@@ -2131,19 +2423,21 @@ function drawMinimap(){
   g.font="bold "+Math.round((mapBig?16:13)*k)+"px sans-serif";g.textAlign="center";
   for(const[id,p]of players){if(id===myId)continue;
     if(!inView(p.x,p.y))continue; // nearby only on the small map
-    if(myEscaped&&!p.escaped&&!p.done&&p.light===false)continue; // flashlight off: ghost minimap cannot see this human
+    if(myEscaped&&!p.escaped&&!p.done&&p.light===false&&!lightExposed())continue; // flashlight off: ghost minimap cannot see this human, except a 2s expose every 15s
+    if(!myEscaped&&!myLight&&p.escaped)continue; // human flashlight off: own minimap cannot see the ghost either (sound still works)
     const col=OUTFIT_COLORS[(p.outfit&&p.outfit.c)|0]||OUTFIT_COLORS[0];
     g.beginPath();g.arc(px(p.x),py(p.y),((p.sk&1)?5:p.escaped?7:6)*k,0,7);
     g.fillStyle=p.escaped?"#16060a":p.done?"#2e7d32":"rgb("+col.rgb.join(",")+")";g.fill();
     g.lineWidth=2;g.strokeStyle=p.escaped?"#ff2a2a":"#000";g.stroke();
-    g.fillStyle=p.escaped?"#ff8a8a":"#fff2b0";g.fillText(String(p.name||"").slice(0,4)+(gameMode==="ghost"&&id===ghostId?t("ghostTag"):p.escaped?t("ghostTag"):p.done?t("escapedTag"):""),px(p.x),py(p.y)-10*k);}
+    if(myEscaped&&!p.escaped&&p.light===false&&lightExposed()){g.beginPath();g.arc(px(p.x),py(p.y),(11+3*Math.sin(elapsed*12))*k,0,7);g.lineWidth=3;g.strokeStyle="#ffd94a";g.stroke();} // exposed position flash
+    g.fillStyle=p.escaped?"#ff8a8a":"#fff2b0";g.fillText(String(p.name||"").slice(0,4)+((gameMode==="ghost"||gameMode==="duel")&&id===ghostId?t("ghostTag"):p.escaped?t("ghostTag"):p.done?t("escapedTag"):""),px(p.x),py(p.y)-10*k);}
   const sx=px(me.x),sy=py(me.y);
   g.save();g.translate(sx,sy);g.rotate(me.a);
   g.beginPath();g.moveTo(7*k,0);g.lineTo(-5*k,-4.5*k);g.lineTo(-2.5*k,0);g.lineTo(-5*k,4.5*k);g.closePath();
   g.fillStyle=myEscaped?"#ff2a2a":"#ffffff";g.fill();g.lineWidth=2;g.strokeStyle="#000";g.stroke();g.restore();
   g.beginPath();g.arc(sx,sy,8.5*k,0,7);g.strokeStyle="rgba(255,255,255,.75)";g.lineWidth=2*k;g.stroke();
   if(mapBig){g.fillStyle="#ffffff";g.fillText(t("youMap"),sx,sy-12*k);}
-  if(inView(exitPos.x,exitPos.y)&&!myEscaped&&elapsed>=(gameMode==="ghost"?0:180)&&((elapsed-(gameMode==="ghost"?0:180))%15)<3){
+  if(inView(exitPos.x,exitPos.y)&&!myEscaped&&elapsed>=(gameMode==="normal"?180:0)&&((elapsed-(gameMode==="normal"?180:0))%15)<3){
     const ex=px(exitPos.x),ey=py(exitPos.y),pulse=0.5+0.5*Math.sin(elapsed*10);
     g.beginPath();g.arc(ex,ey,(10+7*pulse)*k,0,7);g.strokeStyle="rgba(255,42,42,"+(0.35+0.55*pulse)+")";g.lineWidth=3;g.stroke();
     g.beginPath();g.arc(ex,ey,6*k,0,7);g.fillStyle="#ff2a2a";g.fill();g.lineWidth=2;g.strokeStyle="#fff";g.stroke();
@@ -2153,6 +2447,7 @@ function drawMinimap(){
 let lastT=performance.now(),posT=0,entT=0;
 function update(dt){
   elapsed=(performance.now()-startTime)/1000;
+  if(gameMode==="duel"&&duel&&duel.phase!=="play"){updateDuelHud();drawMinimap();return;} // picking / waiting for server round result
   let fwd=-joyVec.y,str=joyVec.x;
   if(keys["w"])fwd+=1;if(keys["s"])fwd-=1;if(keys["a"])str-=1;if(keys["d"])str+=1;
   if(keys["arrowleft"])me.a-=1.9*dt;if(keys["arrowright"])me.a+=1.9*dt;
@@ -2161,7 +2456,7 @@ function update(dt){
   const wantSprint=(sprinting||keys["shift"])&&stamina>1&&fwd>0.1;
   const inPool=!myEscaped&&!!poolAt(me.x,me.y); // entity hunters are not slowed by black liquid
   if(inPool&&!update._poolToast){update._poolToast=1;toast(t("poolSlow"));buzz(90,0.2);}
-  let speed=(myEscaped?(gameMode==="ghost"?(wantSprint?5.65:4.15):(wantSprint?5.0:3.7)):(wantSprint?5.2:3.4))*(inPool?0.5:1); // ghost runs faster only in ghost mode
+  let speed=(myEscaped?((gameMode==="ghost"||gameMode==="duel")?(wantSprint?5.65:4.15):(wantSprint?5.0:3.7)):(wantSprint?5.2:3.4))*(inPool?0.5:1); // ghost runs faster in ghost + 1v1 modes
   if(myEscaped&&myGhostKind()===0&&elapsed<skillActiveUntil)speed=7.4; // classic dash skill
   if(myPuddle)speed*=0.9; // puddle form can move, slightly slower
   if(!myEscaped&&elapsed<slowUntil)speed*=0.55; // red roar slow
@@ -2179,7 +2474,7 @@ function update(dt){
     const d=Math.hypot(p.x-me.x,p.y-me.y);if(d<dEnt){dEnt=d;nearHunter=p;}}
   if(myEscaped||myDone)sanity=100;
   else sanity-=dt*(100/650+(dEnt<8?(8-dEnt)*0.85:0));
-  if(sanity<=0){sanity=100;me.x=SPAWN.x;me.y=SPAWN.y;protectUntil=elapsed+6;toast(t("sanityCollapse"));}
+  if(!myEscaped&&sanity<=0){sanity=100;me.x=SPAWN.x;me.y=SPAWN.y;protectUntil=elapsed+6;toast(t("sanityCollapse"));}
   heartT-=dt;if(dEnt<11&&heartT<=0){buzz(55,0.16);heartT=0.35+dEnt*0.07;}
   if(AC&&monGain){ // each monster's own voice: louder + panned as it nears
     const prox=Math.max(0,1-dEnt/20),vol=prox*prox;
@@ -2231,7 +2526,7 @@ function update(dt){
     let target=entity._target||{x:me.x,y:me.y,id:myId}; // must live outside repath block: wp movement below reads it every frame
     if(entity.repath<=0){entity.repath=0.6;
       let bd=1e9;
-      const consider=(x,y,id,light)=>{const d=Math.hypot(x-entity.x,y-entity.y);if(light===false&&d>2.5)return; // flashlight off hides you from the AI entity unless it is right next to you
+      const consider=(x,y,id,light)=>{const d=Math.hypot(x-entity.x,y-entity.y);if(light===false&&d>2.5&&!lightExposed())return; // flashlight off hides you from the AI entity, except the 2s expose every 15s (or right next to it)
         if(d<bd){bd=d;target={x:x,y:y,id:id};}};
       if(!myEscaped)consider(me.x,me.y,myId,myLight);
       for(const[id,p]of players)if(id!==myId&&!p.escaped)consider(p.x,p.y,id,p.light);
@@ -2265,10 +2560,12 @@ function update(dt){
   posT-=dt;if(posT<=0){posT=0.1;sendPos(0);}
   $("sanBar").firstElementChild.style.width=sanity+"%";
   $("staBar").firstElementChild.style.width=stamina+"%";updateActionBtns();
-  if(!myEscaped&&elapsed>=(gameMode==="ghost"?0:180)&&Math.floor((elapsed-(gameMode==="ghost"?0:180))/15)>exitHintMin){exitHintMin=Math.floor((elapsed-(gameMode==="ghost"?0:180))/15);
+  if(!myEscaped&&elapsed>=(gameMode==="normal"?180:0)&&Math.floor((elapsed-(gameMode==="normal"?180:0))/15)>exitHintMin){exitHintMin=Math.floor((elapsed-(gameMode==="normal"?180:0))/15);
     toast(t("exitHintToast"));buzz(880,0.18);}
   drawMinimap();
-  $("obj").textContent=(gameMode==="ghost"&&myId===ghostId?t("objYouGhost"):myEscaped?t("objHunter",{hunter:t(gameMode==="ghost"?"ghostWord":"entityWord")}):myDone?t("objDone"):gameMode==="ghost"?t("objFindAvoid"):t("objFindExit"))+
+  if(gameMode==="duel"){updateDuelHud();
+    $("obj").textContent=t(myEscaped?"duelObjGhost":"duelObjHuman");}
+  else $("obj").textContent=(gameMode==="ghost"&&myId===ghostId?t("objYouGhost"):myEscaped?t("objHunter",{hunter:t(gameMode==="ghost"?"ghostWord":"entityWord")}):myDone?t("objDone"):gameMode==="ghost"?t("objFindAvoid"):t("objFindExit"))+
       t("objRemaining",{n:remainingCount(),time:Math.floor(elapsed/60)+":"+String(Math.floor(elapsed%60)).padStart(2,"0")});
 }
 
@@ -2286,13 +2583,17 @@ handsGunImg.onload=()=>{handsGunReady=true;handsGunTintCache={};};
 handsGunImg.src="sprites/hands-gun.png"; // realistic two-hand pistol viewmodel
 function tintedHandsGun(){const key=myOutfit.c;if(handsGunTintCache[key])return handsGunTintCache[key];
   return handsGunTintCache[key]=recolorSuitCanvas(handsGunImg,myOutfit);}
-function tintedHumanHands(){ // grey sleeve in the photo multiplied by suit colour; black gloves stay black
+function tintedHumanHands(){ // only the light-grey sleeve takes the suit colour; the dark gloves stay dark gloves
   const key=myOutfit.c;if(handTintCache[key])return handTintCache[key];
   const img=handImgs[0];if(!img.complete||!img.naturalWidth)return img;
   const c=document.createElement("canvas");c.width=img.naturalWidth;c.height=img.naturalHeight;
   const g=c.getContext("2d");g.drawImage(img,0,0);
-  g.globalCompositeOperation="multiply";g.fillStyle="rgb("+OUTFIT_COLORS[key].rgb.map(v=>Math.min(255,v*1.55)).join(",")+")";g.fillRect(0,0,c.width,c.height);
-  g.globalCompositeOperation="destination-in";g.drawImage(img,0,0);
+  try{const d=g.getImageData(0,0,c.width,c.height),px=d.data,target=OUTFIT_COLORS[key].rgb;
+    for(let i=0;i<px.length;i+=4){if(px[i+3]<12)continue;const r=px[i],gr=px[i+1],b=px[i+2];
+      const mx=Math.max(r,gr,b),mn=Math.min(r,gr,b),lum=(r*0.36+gr*0.48+b*0.16)/255;
+      if(lum>0.30&&(mx-mn)<42){const f=0.30+lum*1.15; // bright low-saturation = sleeve fabric, not gloves
+        px[i]=Math.min(255,target[0]*f);px[i+1]=Math.min(255,target[1]*f);px[i+2]=Math.min(255,target[2]*f);}}
+    g.putImageData(d,0,0);}catch(e){}
   handTintCache[key]=c;return c;}
 
 let fpPhase=0,fpPrev=null,fpAmp=0;
@@ -2322,14 +2623,14 @@ function drawFirstPersonHands(){
   const suit=ghost?null:OUTFIT_COLORS[myOutfit.c].rgb;
   const skins=[["#c9a83a","#8a6f1e"],["#15151a","#050507"],["#a52a22","#6e1712"],["rgba(235,238,240,.88)","rgba(170,180,190,.8)"],["#3a332a","#211c15"]];
   const col=ghost?skins[kind][0]:("rgb("+suit.join(",")+")"),dark=ghost?skins[kind][1]:shadeRgb(suit,0.55);
-  const gloveCol=ghost?col:(myOutfit.deco.gloves?"#24221e":col);
+  const gloveCol=ghost?col:"#26231f"; // human gloves are always dark; suit colour is only the sleeve
   function arm(side,extra){
     const ph=fpPhase+(side<0?0:Math.PI)+(extra?0.9:0);
     const swing=Math.sin(ph),lift=Math.max(0,Math.cos(ph));
-    const reach=ghost?(extra?0.12:0.29):0.235; // Crawler: inner pair + outer pair, exactly 4 hands total
+    const reach=ghost?(extra?0.12:0.29):0.155; // human hands at the bottom sides; Crawler: inner pair + outer pair, exactly 4 hands total
     const hx=W*(side<0?reach:1-reach)+swing*W*0.016*amp*(side<0?1:-1);
-    const hy=H*(ghost?0.81:0.85)-lift*H*0.05*amp+(extra?H*0.09:0)+Math.sin(t*1.7+side)*1.2*(1-amp);
-    const hr=Math.min(W*(ghost?0.034:0.040),H*0.095)*(extra?0.72:1); // palm half-width, capped so hands are not blobs
+    const hy=H*(ghost?0.81:0.90)-lift*H*0.035*amp+(extra?H*0.09:0)+Math.sin(t*1.7+side)*1.2*(1-amp);
+    const hr=Math.min(W*(ghost?0.034:0.028),H*(ghost?0.095:0.068))*(extra?0.72:1); // human palm smaller, low at the sides
     const bx=W*(side<0?-0.06:1.06),by=H*1.10; // forearm enters from bottom corner
     const ex=bx+(hx-bx)*0.52+side*hr*0.7,ey=by+(hy-by)*0.52; // elbow bend
     const aw=hr*(ghost?0.85:1.55); // forearm half-width at elbow (wide sleeve / monster arm)
@@ -2383,7 +2684,7 @@ function drawFirstPersonHands(){
       ctx.beginPath();ctx.moveTo(hx-pw*0.7,hy+pl*0.35);ctx.quadraticCurveTo(hx,hy+pl*0.05,hx+pw*0.7,hy+pl*0.3);ctx.stroke();
       ctx.beginPath();ctx.moveTo(hx-side*pw*0.75,hy-pl*0.2);ctx.quadraticCurveTo(hx-side*pw*0.1,hy+pl*0.3,hx+side*pw*0.35,hy+pl*0.75);ctx.stroke();}
     // fingers: 4 fingers, 3 segments each, varied lengths, joints; thumb on inner side
-    const flBase=hr*(ghost?2.5:1.85),lens=[0.86,1.0,0.94,0.72];
+    const flBase=hr*(ghost?2.5:1.22),lens=[0.86,1.0,0.94,0.72]; // human fingers: normal length, not claws
     function finger(fx,fy,ang,len,wid,wig,curl){
       let x=fx,y=fy,a=ang;const seg=[0.42,0.33,0.25];
       for(let j=0;j<3;j++){const sl=len*seg[j],bend=curl*(j+1)*0.16+wig*0.012*(j+1);
@@ -2404,10 +2705,10 @@ function drawFirstPersonHands(){
       const fx=hx+(i-1.5)*pw*0.48,fy=hy-pl*0.82;
       const wig=(ghost&&(kind===0||kind===4))?Math.sin(t*7+i*1.9+side*2+(extra?1.3:0))*hr*0.30:Math.sin(t*2.1+i*1.4+side)*hr*0.05;
       const curl=(ghost&&(kind===0||kind===4))?(0.5+0.5*Math.sin(t*5.3+i*2.4+side)):0.25+0.2*Math.sin(ph+i);
-      finger(fx,fy,(i-1.5)*0.20+side*0.05,flBase*lens[i],hr*(ghost?0.30:0.40),wig,curl);
+      finger(fx,fy,(i-1.5)*0.20+side*0.05,flBase*lens[i],hr*(ghost?0.30:0.54),wig,curl); // human fingers thick like gloves
     }
     // thumb: inner side, angled out, 2 segments via finger()
-    finger(hx-side*pw*0.88,hy+pl*0.05,-side*(ghost?0.85:0.95),flBase*0.58,hr*(ghost?0.34:0.46),
+    finger(hx-side*pw*0.88,hy+pl*0.05,-side*(ghost?0.85:0.95),flBase*0.58,hr*(ghost?0.34:0.58),
       (ghost&&(kind===0||kind===4))?Math.sin(t*6.2+side)*hr*0.25:0,0.3);
     ctx.restore();
     return{x:hx,y:hy,hr:hr};
@@ -2416,14 +2717,14 @@ function drawFirstPersonHands(){
   const hImg=ghost?handImgs[kind+1]:tintedHumanHands();
   if(hImg&&(hImg.naturalWidth||hImg.width)){ // image hands: left/right halves swing independently
     const iw=hImg.naturalWidth||hImg.width,ih=hImg.naturalHeight||hImg.height;
-    const halfW=Math.min(W*0.25,H*0.55),halfH=halfW*(ih/(iw/2));
+    const halfW=ghost?Math.min(W*0.25,H*0.55):Math.min(W*0.165,H*0.40),halfH=halfW*(ih/(iw/2)); // human hands smaller, bottom sides, clear of joystick/buttons
     function imgArm(side){
       const ph=fpPhase+(side<0?0:Math.PI);
       const bob=Math.sin(ph)*H*0.028*amp+Math.sin(t*1.7+side)*1.5*(1-amp);
       const sway=Math.cos(ph)*W*0.012*amp;
       const wig=(ghost&&(kind===0||kind===4))?Math.sin(t*7+side*2)*0.018:0; // Smily/Crawler fingers keep moving: fast tremble
       const dx=side<0?-halfW*0.06+sway:W-halfW*0.94+sway;
-      const dy=H-halfH*0.86+bob;
+      const dy=H-halfH*(ghost?0.86:0.78)+bob;
       ctx.save();
       if(ghost&&kind===3)ctx.globalAlpha=0.35+0.65*(0.5+0.5*Math.sin(t*2.2+side*0.7)); // Wanderer fades transparent/opaque
       ctx.translate(dx+halfW/2,H);ctx.rotate(side*(0.02+wig)+Math.sin(ph)*0.035*amp);ctx.translate(-(dx+halfW/2),-H);
@@ -2600,7 +2901,7 @@ function render(){
   for(const l of labels){ctx.fillStyle="#000";ctx.fillText(l.name,l.x+1,l.y+1);
     ctx.fillStyle=l.exit?"#7dff9a":l.hunter?"#ff6a6a":"#fff2b0";ctx.fillText(l.name,l.x,l.y);}
   drawFirstPersonHands();
-  if(sanity<35){ctx.fillStyle="rgba(20,0,0,"+((35-sanity)/90)+")";ctx.fillRect(0,0,W,H);}
+  if(!myEscaped&&sanity<35){ctx.fillStyle="rgba(20,0,0,"+((35-sanity)/90)+")";ctx.fillRect(0,0,W,H);}
 }
 function loop(now){
   requestAnimationFrame(loop);
