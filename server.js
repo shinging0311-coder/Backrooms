@@ -170,7 +170,7 @@ function rosterOf(room) {
   return { t: "roster", public: !!room.public, started: room.started, gameMode: room.gameMode || "normal", ghostId: room.ghostId ?? null, mazeLevel: room.mazeLevel || "mid", infectMode: room.infectMode !== false,
     ghostRandom: !!room.ghostRandom, votes: Object.fromEntries(room.votes), voteCounts: voteCounts(room),
     players: [...room.players.entries()].map(([id, p]) =>
-      ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null, escaped: !!p.escaped, done: !!p.done, light: p.light !== false, sk: p.sk || 0, gun: p.gunCode || 0, jumpZ: p.jumpZ || 0 })) };
+      ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null, escaped: !!p.escaped, done: !!p.done, light: p.light !== false, sk: p.sk || 0, gun: p.gunCode || 0, jumpZ: p.jumpZ || 0, cr: p.crouch ? 1 : 0 })) };
 }
 function broadcast(room, obj, exceptId) {
   const text = JSON.stringify(obj);
@@ -188,6 +188,24 @@ function respawnWeaponFor(room) {
   if (ghosts > 5) return "gatling";
   if (humans === 1) return "ak";
   return null;
+}
+// v7.4 blackout: once per match (per round in 1v1), random time, warning flicker 2s before,
+// server-synced so every player goes dark together. Normal/ghost: 60-150s in, 8s dark. 1v1 round: 45-90s in, 5s dark.
+function clearBlackout(room) {
+  if (room.blackoutTimer) { clearTimeout(room.blackoutTimer); room.blackoutTimer = null; }
+  if (room.blackoutWarnTimer) { clearTimeout(room.blackoutWarnTimer); room.blackoutWarnTimer = null; }
+}
+function scheduleBlackout(room) {
+  clearBlackout(room);
+  const duel = room.gameMode === "duel";
+  const delay = duel ? 45000 + Math.random() * 45000 : 60000 + Math.random() * 90000;
+  const dur = duel ? 5000 : 8000;
+  room.blackoutWarnTimer = setTimeout(() => {
+    if (room.started && room.players.size > 0) broadcast(room, { t: "blackoutWarn" });
+  }, Math.max(0, delay - 2000));
+  room.blackoutTimer = setTimeout(() => {
+    if (room.started && room.players.size > 0) broadcast(room, { t: "blackout", dur });
+  }, delay);
 }
 const DUEL_PICK_MS = 10000, DUEL_ROUND_MS = 180000; // 1v1: 10s to pick entity, 3:00 per round, timeout = ghost wins the round
 function duelPickMsg(room, extra) {
@@ -215,6 +233,7 @@ function duelBeginRound(room, kind) {
   const human = room.players.get(d.humanId);
   if (human) { human.escaped = false; human.done = false; }
   room.startAt = Date.now(); room.catchSeen = new Map();
+  scheduleBlackout(room); // once per 1v1 round
   if (d.roundTimer) clearTimeout(d.roundTimer);
   d.roundTimer = setTimeout(() => duelEndRound(room, d.ghostId, "time"), DUEL_ROUND_MS);
   broadcast(room, { t: "duelRound", round: d.round, ghostId: d.ghostId, humanId: d.humanId, kind: d.kind,
@@ -222,6 +241,7 @@ function duelBeginRound(room, kind) {
 }
 function duelEndRound(room, winnerId, reason) {
   const d = room.duel; if (!d || d.phase !== "play") return;
+  clearBlackout(room);
   if (d.roundTimer) { clearTimeout(d.roundTimer); d.roundTimer = null; }
   d.scores[winnerId] = (d.scores[winnerId] || 0) + 1;
   if (d.scores[winnerId] >= 2) { // first to 2 rounds wins the match
@@ -260,6 +280,7 @@ function startRoom(room) {
     if (room.players.has(room.ghostId)) room.players.get(room.ghostId).escaped = true;
   }
   room.started = true; room.startAt = Date.now(); room.catchSeen = new Map();
+  if (room.gameMode !== "duel") scheduleBlackout(room); // once per match
   if (room.gameMode === "duel") {
     const ids = [...room.players.keys()];
     const ghostId = ids[(Math.random() * ids.length) | 0]; // round 1 ghost is random
@@ -309,7 +330,7 @@ function leaveRoom(conn) {
     duelSurrender(room, conn.id); // leaving a 1v1 mid-match loses the match
   room.players.delete(conn.id);
   broadcast(room, { t: "leave", id: conn.id });
-  if (room.players.size === 0) { if (room.matchTimer) clearTimeout(room.matchTimer); if (room.duel) { clearTimeout(room.duel.pickTimer); clearTimeout(room.duel.roundTimer); } rooms.delete(room.code); }
+  if (room.players.size === 0) { if (room.matchTimer) clearTimeout(room.matchTimer); clearBlackout(room); if (room.duel) { clearTimeout(room.duel.pickTimer); clearTimeout(room.duel.roundTimer); } rooms.delete(room.code); }
   else if (room.started && [...room.players.values()].every(p => p.escaped || p.done)) {
     broadcast(room, { t: "allwin", time: Math.round((Date.now() - (room.startAt || Date.now())) / 1000) });
   }
@@ -378,7 +399,8 @@ function handleMessage(conn, m) {
       if (Number.isInteger(m.sk)) me.sk = m.sk & 7; // ghost skill state: 1 puddle, 2 phase, 4 dash
       me.gunCode = [0, 1, 2, 3].includes(m.gn) ? m.gn : (m.gn ? 1 : 0); // 0 none, 1 pistol, 2 AK-47, 3 Gatling
       me.jumpZ = Math.max(0, Math.min(0.6, +m.jz || 0)); // jump height sync (visual only)
-      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a, e: me.escaped ? 1 : 0, d: me.done ? 1 : 0, pr: m.pr ? 1 : 0, tp: m.tp ? 1 : 0, lt: me.light === false ? 0 : 1, sk: me.sk || 0, gn: me.gunCode, jz: me.jumpZ }, conn.id); // tp: teleport snap (caught / shot), do not slide
+      me.crouch = !me.escaped && !!m.cr; // v7.4 crouch: humans only, ghosts forced standing
+      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a, e: me.escaped ? 1 : 0, d: me.done ? 1 : 0, pr: m.pr ? 1 : 0, tp: m.tp ? 1 : 0, lt: me.light === false ? 0 : 1, sk: me.sk || 0, gn: me.gunCode, jz: me.jumpZ, cr: me.crouch ? 1 : 0 }, conn.id); // tp: teleport snap (caught / shot), do not slide
       break;
     case "modeSel":
       if (conn.id === room.hostId && !room.started) {
@@ -466,6 +488,22 @@ function handleMessage(conn, m) {
     case "emoteCancel":
       if (!me.escaped && !me.done) broadcast(room, { t: "emoteCancel", id: conn.id }, conn.id);
       break;
+    case "chat": {
+      // v7.4 quick chat: phrase id (rendered in each receiver's language) or typed text.
+      // Rate limited, length capped, control chars / angle brackets stripped server-side.
+      const now = Date.now();
+      if (now - (me.lastChatAt || 0) < 800) break;
+      if (Number.isInteger(m.phrase) && m.phrase >= 0 && m.phrase <= 3) {
+        me.lastChatAt = now;
+        broadcast(room, { t: "chat", id: conn.id, name: me.name, phrase: m.phrase, ghost: me.escaped ? 1 : 0 });
+      } else {
+        const text = String(m.text || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
+        if (!text) break;
+        me.lastChatAt = now;
+        broadcast(room, { t: "chat", id: conn.id, name: me.name, text, ghost: me.escaped ? 1 : 0 });
+      }
+      break;
+    }
     case "skill":
       // ghost skill event (dash/puddle/roar/phase/teleport): only entity hunters may use skills
       if ((me.escaped || conn.id === room.ghostId) && Number.isInteger(m.kind) && m.kind >= 0 && m.kind <= 4)
