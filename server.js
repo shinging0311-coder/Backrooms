@@ -170,8 +170,12 @@ function rosterOf(room) {
   return { t: "roster", public: !!room.public, started: room.started, gameMode: room.gameMode || "normal", ghostId: room.ghostId ?? null, mazeLevel: room.mazeLevel || "mid", infectMode: room.infectMode !== false,
     ghostRandom: !!room.ghostRandom, mapTheme: room.mapTheme || "backrooms", votes: Object.fromEntries(room.votes), voteCounts: voteCounts(room),
     players: [...room.players.entries()].map(([id, p]) =>
-      ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null, escaped: !!p.escaped, done: !!p.done, light: p.light !== false, sk: p.sk || 0, gun: p.gunCode || 0, jumpZ: p.jumpZ || 0, cr: p.crouch ? 1 : 0 })) };
+      ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null, escaped: !!p.escaped, done: !!p.done, light: p.light !== false, sk: (p.sk || 0) | formBit(p), gun: p.gunCode || 0, jumpZ: p.jumpZ || 0, cr: p.crouch ? 1 : 0, voice: !!p.voice })) }; // v7.13 voice state for late joiners
 }
+const ghostKindOf = p => Math.max(0, Math.min(5, (p && p.outfit && p.outfit.ghost) | 0));
+// v7.14 shapeshifter (kind 5): server-authoritative form. Human form cannot catch;
+// reverting to monster starts the 25s cooldown before it can disguise again.
+function formBit(p) { return p && p.formHuman && ghostKindOf(p) === 5 ? 8 : 0; }
 function broadcast(room, obj, exceptId) {
   const text = JSON.stringify(obj);
   for (const [id, p] of room.players) if (id !== exceptId) wsSend(p.socket, text);
@@ -246,17 +250,18 @@ function duelBeginPick(room, extra) {
   const d = room.duel;
   d.phase = "pick"; d.seed = (Math.random() * 1e9) | 0; room.seed = d.seed;
   room.taken.clear(); room.gunsTaken.clear();
-  for (const [id, p] of room.players) { p.escaped = id === d.ghostId; p.done = false; }
+  for (const [id, p] of room.players) { p.escaped = id === d.ghostId; p.done = false; p.formHuman = false; }
   room.ghostId = d.ghostId;
   if (d.pickTimer) clearTimeout(d.pickTimer);
   if (d.roundTimer) clearTimeout(d.roundTimer);
-  d.pickTimer = setTimeout(() => duelBeginRound(room, (Math.random() * 5) | 0), DUEL_PICK_MS); // no pick in 10s -> random entity
+  d.pickTimer = setTimeout(() => duelBeginRound(room, (Math.random() * 6) | 0), DUEL_PICK_MS); // no pick in 10s -> random entity
   broadcast(room, duelPickMsg(room, extra));
 }
 function duelBeginRound(room, kind) {
   const d = room.duel; if (!d || d.phase !== "pick") return;
   if (d.pickTimer) { clearTimeout(d.pickTimer); d.pickTimer = null; }
-  d.phase = "play"; d.kind = Math.max(0, Math.min(4, kind | 0));
+  d.phase = "play"; d.kind = Math.max(0, Math.min(5, kind | 0));
+  for (const p of room.players.values()) { p.formHuman = false; p.formCdUntil = 0; }
   const ghost = room.players.get(d.ghostId);
   if (ghost) { ghost.escaped = true; ghost.outfit = Object.assign({}, ghost.outfit || {}, { ghost: d.kind }); }
   const human = room.players.get(d.humanId);
@@ -309,6 +314,7 @@ function startRoom(room) {
     if (room.players.has(room.ghostId)) room.players.get(room.ghostId).escaped = true;
   }
   room.started = true; room.startAt = Date.now(); room.catchSeen = new Map();
+  for (const p of room.players.values()) { p.formHuman = false; p.formCdUntil = 0; }
   if (room.gameMode !== "duel") scheduleBlackout(room); // once per match
   updateReveal(room); // v7.6: ghost mode starts with exactly one ghost
   if (room.gameMode === "duel") {
@@ -342,13 +348,13 @@ function addPlayer(conn, room, m, isHost) {
   const id = isHost ? 0 : room.nextId++;
   conn.room = room; conn.id = id;
   const player = { socket: conn.socket, name: String(m.name || (isHost ? "房主" : "玩家")).slice(0, 16),
-    outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6, escaped: false, done: false, light: true, sk: 0 };
+    outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6, escaped: false, done: false, light: true, sk: 0, voice: false, formHuman: false, formCdUntil: 0 };
   room.players.set(id, player);
   sendTo(player, { t: "welcome", id, seed: room.seed, started: room.started, code: room.code, public: !!room.public, host: isHost, gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel, mapTheme: room.mapTheme || "backrooms", infectMode: room.infectMode, ghostRandom: !!room.ghostRandom, votes: Object.fromEntries(room.votes), voteCounts: voteCounts(room) });
   sendTo(player, rosterOf(room));
   for (const item of room.taken) sendTo(player, { t: "pickup", item });
   for (const gun of room.gunsTaken) sendTo(player, { t: "gunPickup", gun });
-  if (room.entity) sendTo(player, { t: "ent", x: room.entity.x, y: room.entity.y });
+  if (room.entity) sendTo(player, { t: "ent", x: room.entity.x, y: room.entity.y, kind: room.entity.kind || 0, form: room.entity.form || 0 });
   if (!isHost) broadcast(room, { t: "hello", id, name: player.name, outfit: player.outfit }, id);
   return player;
 }
@@ -429,11 +435,11 @@ function handleMessage(conn, m) {
       if (m.d) me.done = true;
       if (me.escaped !== wasEscaped || me.done !== wasDone) updateReveal(room); // v7.6
       if (m.lt !== undefined) me.light = !!m.lt; // flashlight on/off: ghosts hide light-off humans on minimap
-      if (Number.isInteger(m.sk)) me.sk = m.sk & 7; // ghost skill state: 1 puddle, 2 phase, 4 dash
+      if (Number.isInteger(m.sk)) me.sk = m.sk & 7; // ghost skill state: 1 puddle, 2 phase, 4 dash (8 = shapeshifter human form, server-only)
       me.gunCode = [0, 1, 2, 3].includes(m.gn) ? m.gn : (m.gn ? 1 : 0); // 0 none, 1 pistol, 2 AK-47, 3 Gatling
       me.jumpZ = Math.max(0, Math.min(0.6, +m.jz || 0)); // jump height sync (visual only)
       me.crouch = !me.escaped && !!m.cr; // v7.4 crouch: humans only, ghosts forced standing
-      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a, e: me.escaped ? 1 : 0, d: me.done ? 1 : 0, pr: m.pr ? 1 : 0, tp: m.tp ? 1 : 0, lt: me.light === false ? 0 : 1, sk: me.sk || 0, gn: me.gunCode, jz: me.jumpZ, cr: me.crouch ? 1 : 0 }, conn.id); // tp: teleport snap (caught / shot), do not slide
+      broadcast(room, { t: "pos", id: conn.id, x: me.x, y: me.y, a: me.a, e: me.escaped ? 1 : 0, d: me.done ? 1 : 0, pr: m.pr ? 1 : 0, tp: m.tp ? 1 : 0, lt: me.light === false ? 0 : 1, sk: (me.sk || 0) | formBit(me), gn: me.gunCode, jz: me.jumpZ, cr: me.crouch ? 1 : 0 }, conn.id); // tp: teleport snap (caught / shot), do not slide
       break;
     case "modeSel":
       if (conn.id === room.hostId && !room.started) {
@@ -524,6 +530,19 @@ function handleMessage(conn, m) {
     case "emoteCancel":
       if (!me.escaped && !me.done) broadcast(room, { t: "emoteCancel", id: conn.id }, conn.id);
       break;
+    case "voiceState": // v7.13 voice chat presence (mic on/off), relayed to the room
+      me.voice = !!m.on;
+      broadcast(room, { t: "voiceState", id: conn.id, on: me.voice ? 1 : 0 }, conn.id);
+      break;
+    case "rtc": { // v7.13 WebRTC signaling relay ONLY (offer/answer/ICE); audio is peer-to-peer, never touches the server
+      const target = Number.isInteger(m.to) ? room.players.get(m.to) : null;
+      if (!target || m.to === conn.id) break;
+      if (!["offer", "answer", "ice"].includes(m.kind)) break;
+      let size = 0; try { size = JSON.stringify(m.data || null).length; } catch (e) { break; }
+      if (size > 20000) break; // SDP/ICE are small; anything bigger is not signaling
+      sendTo(target, { t: "rtc", from: conn.id, kind: m.kind, data: m.data });
+      break;
+    }
     case "chat": {
       // v7.4 quick chat: phrase id (rendered in each receiver's language) or typed text.
       // Rate limited, length capped, control chars / angle brackets stripped server-side.
@@ -540,15 +559,25 @@ function handleMessage(conn, m) {
       }
       break;
     }
-    case "skill":
-      // ghost skill event (dash/puddle/roar/phase/teleport): only entity hunters may use skills
-      if ((me.escaped || conn.id === room.ghostId) && Number.isInteger(m.kind) && m.kind >= 0 && m.kind <= 4)
-        broadcast(room, { t: "skill", id: conn.id, kind: m.kind, x: +m.x || 0, y: +m.y || 0 }, conn.id);
+    case "skill": {
+      // ghost skill event (dash/puddle/roar/phase/teleport/shapeshift): only entity hunters may use skills
+      if (!((me.escaped || conn.id === room.ghostId) && Number.isInteger(m.kind) && m.kind >= 0 && m.kind <= 5)) break;
+      if (m.kind === 5) { // shapeshifter: server decides the form, client request is only a toggle intent
+        if (ghostKindOf(me) !== 5) break;
+        const now = Date.now();
+        if (me.formHuman) { me.formHuman = false; me.formCdUntil = now + 25000; } // revert: 25s cooldown starts
+        else if (now >= (me.formCdUntil || 0)) me.formHuman = true; // disguise
+        else { sendTo(me, { t: "skill", id: conn.id, kind: 5, form: 0, x: me.x, y: me.y }); break; } // rejected: correction
+        broadcast(room, { t: "skill", id: conn.id, kind: 5, form: me.formHuman ? 1 : 0, x: +m.x || 0, y: +m.y || 0 }); // incl. sender = authoritative ack
+        break;
+      }
+      broadcast(room, { t: "skill", id: conn.id, kind: m.kind, x: +m.x || 0, y: +m.y || 0 }, conn.id);
       break;
+    }
     case "ent":
       if (conn.id === room.hostId) {
-        room.entity = { x: +m.x || 0, y: +m.y || 0 };
-        broadcast(room, { t: "ent", x: room.entity.x, y: room.entity.y }, conn.id);
+        room.entity = { x: +m.x || 0, y: +m.y || 0, kind: Number.isInteger(m.kind) ? Math.max(0, Math.min(5, m.kind)) : 0, form: m.form ? 1 : 0 };
+        broadcast(room, { t: "ent", x: room.entity.x, y: room.entity.y, kind: room.entity.kind, form: room.entity.form }, conn.id);
       }
       break;
     case "pickup":
@@ -566,6 +595,7 @@ function handleMessage(conn, m) {
     case "shot":
       // runner shot a ghost/entity player: target teleports farthest from shooter
       if (!me.escaped && room.players.has(m.id) && (room.players.get(m.id).escaped || m.id === room.ghostId)) {
+        const tgt = room.players.get(m.id); if (tgt.formHuman) { tgt.formHuman = false; tgt.formCdUntil = Date.now() + 25000; } // shot reveals shapeshifter
         addScore("ghostHits", me.name); // 排行榜：打鬼次數
         broadcast(room, { t: "shot", id: m.id, x: +m.x || 0, y: +m.y || 0,
           byName: String(m.byName || "玩家").slice(0, 24) }, conn.id);
@@ -582,7 +612,10 @@ function handleMessage(conn, m) {
     case "catch":
       // host (AI entity), the ghost, an escaped hunter, or the victim's own touch detection may report a catch.
       // Victim self-report (id === sender, credit) is relayed so the ghost still gets the catch count.
-      if (conn.id === room.hostId || me.escaped || conn.id === room.ghostId || m.id === conn.id) {
+      const catcher0 = room.players.get(Number.isInteger(m.by) ? m.by : conn.id);
+      const aiCatch = conn.id === room.hostId && !(catcher0 && catcher0.escaped); // host reporting AI entity catch
+      if ((conn.id === room.hostId || me.escaped || conn.id === room.ghostId || m.id === conn.id) &&
+          (aiCatch || !(catcher0 && catcher0.formHuman))) { // v7.14 human-form shapeshifter can NEVER catch (server rejects)
         // 排行榜：抓人次數。鬼本人與被害者端都可能回報同一次抓人，用 3 秒窗口去重；
         // AI 實體抓人不算（抓人者必須是鬼／已變實體的玩家）。
         const byId = Number.isInteger(m.by) ? m.by : conn.id;
@@ -597,7 +630,7 @@ function handleMessage(conn, m) {
         }
         if (victim && !victim.escaped && !victim.done && room.gameMode !== "duel")
           sendTo(victim, { t: "respawnGun", weapon: respawnWeaponFor(room) }); // granted on respawn after caught video
-        broadcast(room, { t: "catch", id: m.id, by: byId, kind: Number.isInteger(m.kind) && m.kind >= 0 && m.kind <= 4 ? m.kind : 0,
+        broadcast(room, { t: "catch", id: m.id, by: byId, kind: Number.isInteger(m.kind) && m.kind >= 0 && m.kind <= 5 ? m.kind : 0,
           byName: String(m.byName || "實體").slice(0, 24),
           victimName: String(m.victimName || "").slice(0, 24), credit: m.credit ? 1 : 0 }, conn.id);
         if (room.gameMode === "duel" && room.duel && room.duel.phase === "play" &&
@@ -611,7 +644,7 @@ function handleMessage(conn, m) {
         break;
       }
       // infection: ghost mode + infectMode + >2 players -> escapee becomes a ghost; otherwise done (not a hunter)
-      if (m.done) me.done = true; else me.escaped = true;
+      if (m.done) me.done = true; else me.escaped = true; me.formHuman = false;
       broadcast(room, { t: "escaped", id: conn.id, name: me.name, time: m.time, done: me.done ? 1 : 0 }, conn.id);
       updateReveal(room); // v7.6: escapee may become the sole ghost (or a second one)
       if ([...room.players.values()].every(p => p.escaped || p.done))
