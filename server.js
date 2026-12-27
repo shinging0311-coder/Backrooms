@@ -168,7 +168,7 @@ function voteCounts(room) {
 }
 function rosterOf(room) {
   return { t: "roster", public: !!room.public, started: room.started, gameMode: room.gameMode || "normal", ghostId: room.ghostId ?? null, mazeLevel: room.mazeLevel || "mid", infectMode: room.infectMode !== false,
-    ghostRandom: !!room.ghostRandom, votes: Object.fromEntries(room.votes), voteCounts: voteCounts(room),
+    ghostRandom: !!room.ghostRandom, mapTheme: room.mapTheme || "backrooms", votes: Object.fromEntries(room.votes), voteCounts: voteCounts(room),
     players: [...room.players.entries()].map(([id, p]) =>
       ({ id, name: p.name, x: p.x, y: p.y, a: p.a, outfit: p.outfit || null, escaped: !!p.escaped, done: !!p.done, light: p.light !== false, sk: p.sk || 0, gun: p.gunCode || 0, jumpZ: p.jumpZ || 0, cr: p.crouch ? 1 : 0 })) };
 }
@@ -179,14 +179,17 @@ function broadcast(room, obj, exceptId) {
 function sendTo(player, obj) { wsSend(player.socket, JSON.stringify(obj)); }
 
 const PUBLIC_MAX = 8;          // 公開配對一房最多 8 人，滿 2 人後房主按開始按鈕手動開始
-// Respawn weapon (Normal + Ghost modes only): >5 player ghosts -> Gatling 50 (priority);
-// exactly 1 human remaining -> AK-47 15. AI entity is NOT counted as a ghost. Solo (1 player) gets nothing.
+// Respawn weapon v7.5 (Normal + Ghost modes only), ratio based:
+// ghosts >= 3x humans -> Gatling 50; else ghosts >= 2x humans -> AK-47 15; else none.
+// e.g. 2H4G AK, 1H3G Gatling, 2H6G Gatling. Player ghosts only (escaped-turned-entity counts);
+// AI entity is NOT counted. Solo / 1v1 gets nothing. Granted only on respawn after caught.
 function respawnWeaponFor(room) {
   if (!room || room.gameMode === "duel" || room.players.size < 2) return null;
   let humans = 0, ghosts = 0;
   for (const p of room.players.values()) { if (p.escaped) ghosts++; else if (!p.done) humans++; }
-  if (ghosts > 5) return "gatling";
-  if (humans === 1) return "ak";
+  if (humans < 1 || ghosts < 1) return null;
+  if (ghosts >= humans * 3) return "gatling";
+  if (ghosts >= humans * 2) return "ak";
   return null;
 }
 // v7.4 blackout: once per match (per round in 1v1), random time, warning flicker 2s before,
@@ -206,6 +209,32 @@ function scheduleBlackout(room) {
   room.blackoutTimer = setTimeout(() => {
     if (room.started && room.players.size > 0) broadcast(room, { t: "blackout", dur });
   }, delay);
+}
+// v7.6 single-ghost sense: in Normal + Ghost modes, when exactly ONE player ghost
+// is hunting, every 10s that ghost's minimap reveals ALL humans for 1.5s
+// (overrides flashlight-off / crouch hiding). 1v1 excluded (duel). Server-timed;
+// cycle starts when ghost count becomes 1, stops when it changes, restarts back at 1.
+function soleGhost(room) {
+  if (!room.started || room.gameMode === "duel") return null;
+  let ghost = null, humans = 0;
+  for (const p of room.players.values()) {
+    if (p.escaped) { if (ghost) return null; ghost = p; }
+    else if (!p.done) humans++;
+  }
+  return ghost && humans >= 1 ? ghost : null;
+}
+function clearReveal(room) {
+  if (room.revealTimer) { clearTimeout(room.revealTimer); room.revealTimer = null; }
+}
+function updateReveal(room) {
+  if (!soleGhost(room)) { clearReveal(room); return; }
+  if (room.revealTimer) return; // cycle already running
+  room.revealTimer = setTimeout(() => {
+    room.revealTimer = null;
+    const ghost = soleGhost(room);
+    if (ghost) sendTo(ghost, { t: "senseReveal", dur: 1500 }); // ghost only, humans not notified
+    updateReveal(room); // next pulse 10s later if still exactly one ghost
+  }, 10000);
 }
 const DUEL_PICK_MS = 10000, DUEL_ROUND_MS = 180000; // 1v1: 10s to pick entity, 3:00 per round, timeout = ghost wins the round
 function duelPickMsg(room, extra) {
@@ -281,18 +310,19 @@ function startRoom(room) {
   }
   room.started = true; room.startAt = Date.now(); room.catchSeen = new Map();
   if (room.gameMode !== "duel") scheduleBlackout(room); // once per match
+  updateReveal(room); // v7.6: ghost mode starts with exactly one ghost
   if (room.gameMode === "duel") {
     const ids = [...room.players.keys()];
     const ghostId = ids[(Math.random() * ids.length) | 0]; // round 1 ghost is random
     room.duel = { round: 1, scores: { [ids[0]]: 0, [ids[1]]: 0 }, ghostId,
       humanId: ids.find(id => id !== ghostId), phase: "pick", seed: room.seed, pickTimer: null, roundTimer: null, kind: 0 };
-    broadcast(room, { t: "start", gameMode: room.gameMode, ghostId, mazeLevel: room.mazeLevel,
+    broadcast(room, { t: "start", gameMode: room.gameMode, ghostId, mazeLevel: room.mazeLevel, mapTheme: room.mapTheme || "backrooms",
       infectMode: room.infectMode, seed: room.seed,
       duel: { round: 1, ghostId, humanId: room.duel.humanId, scores: room.duel.scores, pickMs: DUEL_PICK_MS } });
     duelBeginPick(room);
     return;
   }
-  broadcast(room, { t: "start", gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel,
+  broadcast(room, { t: "start", gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel, mapTheme: room.mapTheme || "backrooms",
     infectMode: room.infectMode, ghostRandom: !!room.ghostRandom, randomGhostName });
 }
 function schedulePublicStart(room) {
@@ -304,7 +334,7 @@ function schedulePublicStart(room) {
 function makeRoom(isPublic) {
   const code = newCode();
   const room = { code, seed: (Math.random() * 1e9) | 0, started: false, public: !!isPublic, matchTimer: null,
-    players: new Map(), nextId: 1, hostId: 0, taken: new Set(), gunsTaken: new Set(), entity: null, winner: null, gameMode: "normal", ghostId: null, mazeLevel: "mid", infectMode: true, catchSeen: new Map(), votes: new Map(), ghostRandom: false, duel: null };
+    players: new Map(), nextId: 1, hostId: 0, taken: new Set(), gunsTaken: new Set(), entity: null, winner: null, gameMode: "normal", ghostId: null, mazeLevel: "mid", mapTheme: "backrooms", infectMode: true, catchSeen: new Map(), votes: new Map(), ghostRandom: false, duel: null };
   rooms.set(code, room);
   return room;
 }
@@ -314,7 +344,7 @@ function addPlayer(conn, room, m, isHost) {
   const player = { socket: conn.socket, name: String(m.name || (isHost ? "房主" : "玩家")).slice(0, 16),
     outfit: m.outfit || null, x: 2.55, y: 2.55, a: 0.6, escaped: false, done: false, light: true, sk: 0 };
   room.players.set(id, player);
-  sendTo(player, { t: "welcome", id, seed: room.seed, started: room.started, code: room.code, public: !!room.public, host: isHost, gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel, infectMode: room.infectMode, ghostRandom: !!room.ghostRandom, votes: Object.fromEntries(room.votes), voteCounts: voteCounts(room) });
+  sendTo(player, { t: "welcome", id, seed: room.seed, started: room.started, code: room.code, public: !!room.public, host: isHost, gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel, mapTheme: room.mapTheme || "backrooms", infectMode: room.infectMode, ghostRandom: !!room.ghostRandom, votes: Object.fromEntries(room.votes), voteCounts: voteCounts(room) });
   sendTo(player, rosterOf(room));
   for (const item of room.taken) sendTo(player, { t: "pickup", item });
   for (const gun of room.gunsTaken) sendTo(player, { t: "gunPickup", gun });
@@ -330,7 +360,7 @@ function leaveRoom(conn) {
     duelSurrender(room, conn.id); // leaving a 1v1 mid-match loses the match
   room.players.delete(conn.id);
   broadcast(room, { t: "leave", id: conn.id });
-  if (room.players.size === 0) { if (room.matchTimer) clearTimeout(room.matchTimer); clearBlackout(room); if (room.duel) { clearTimeout(room.duel.pickTimer); clearTimeout(room.duel.roundTimer); } rooms.delete(room.code); }
+  if (room.players.size === 0) { if (room.matchTimer) clearTimeout(room.matchTimer); clearBlackout(room); clearReveal(room); if (room.duel) { clearTimeout(room.duel.pickTimer); clearTimeout(room.duel.roundTimer); } rooms.delete(room.code); }
   else if (room.started && [...room.players.values()].every(p => p.escaped || p.done)) {
     broadcast(room, { t: "allwin", time: Math.round((Date.now() - (room.startAt || Date.now())) / 1000) });
   }
@@ -340,6 +370,7 @@ function leaveRoom(conn) {
     if (np) sendTo(np, { t: "promote" });
   }
   conn.room = null;
+  updateReveal(room); // v7.6: ghost count may have changed
   if (room.public && !room.started && room.players.size > 0) schedulePublicStart(room);
 }
 
@@ -393,8 +424,10 @@ function handleMessage(conn, m) {
       break;
     case "pos":
       me.x = +m.x || 0; me.y = +m.y || 0; me.a = +m.a || 0;
+      const wasEscaped = me.escaped, wasDone = me.done;
       if (room.gameMode === "duel") me.escaped = !!m.e; else if (m.e) me.escaped = true;
       if (m.d) me.done = true;
+      if (me.escaped !== wasEscaped || me.done !== wasDone) updateReveal(room); // v7.6
       if (m.lt !== undefined) me.light = !!m.lt; // flashlight on/off: ghosts hide light-off humans on minimap
       if (Number.isInteger(m.sk)) me.sk = m.sk & 7; // ghost skill state: 1 puddle, 2 phase, 4 dash
       me.gunCode = [0, 1, 2, 3].includes(m.gn) ? m.gn : (m.gn ? 1 : 0); // 0 none, 1 pistol, 2 AK-47, 3 Gatling
@@ -408,8 +441,9 @@ function handleMessage(conn, m) {
         room.ghostId = Number.isInteger(m.ghostId) ? m.ghostId : null;
         if (typeof m.ghostRandom === "boolean") room.ghostRandom = m.ghostRandom;
         if (["low","mid","high"].includes(m.mazeLevel)) room.mazeLevel = m.mazeLevel;
+        if (["backrooms","pool"].includes(m.mapTheme)) room.mapTheme = m.mapTheme; // v7.6 map theme (visual only, same maze)
         if (typeof m.infectMode === "boolean") room.infectMode = m.infectMode;
-        broadcast(room, { t: "modeSel", gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel, infectMode: room.infectMode, ghostRandom: !!room.ghostRandom }, conn.id);
+        broadcast(room, { t: "modeSel", gameMode: room.gameMode, ghostId: room.ghostId, mazeLevel: room.mazeLevel, mapTheme: room.mapTheme, infectMode: room.infectMode, ghostRandom: !!room.ghostRandom }, conn.id);
       }
       break;
     case "vote": // mode recommendation dots: non-host players vote, one vote each, tap again to cancel
@@ -425,6 +459,7 @@ function handleMessage(conn, m) {
         if (Number.isInteger(m.ghostId)) room.ghostId = m.ghostId;
         if (typeof m.ghostRandom === "boolean") room.ghostRandom = m.ghostRandom;
         if (["low","mid","high"].includes(m.mazeLevel)) room.mazeLevel = m.mazeLevel;
+        if (["backrooms","pool"].includes(m.mapTheme)) room.mapTheme = m.mapTheme;
         if (typeof m.infectMode === "boolean") room.infectMode = m.infectMode;
         if (room.public && room.players.size < 2) { sendTo(me, { t: "startError", code: "publicNeed2" }); break; }
         if (room.gameMode === "ghost" && room.players.size < 2) { sendTo(me, { t: "startError", code: "ghostNeed2" }); break; }
@@ -455,7 +490,7 @@ function handleMessage(conn, m) {
       room.players.delete(conn.id); room.votes.delete(conn.id);
       broadcast(room, { t: "leave", id: conn.id }, conn.id);
       conn.room = null;
-      if (room.players.size === 0) { rooms.delete(room.code); break; }
+      if (room.players.size === 0) { clearReveal(room); rooms.delete(room.code); break; }
       if (room.players.size === 1 || [...room.players.values()].every(p => p.escaped || p.done)) {
         broadcast(room, { t: "allwin", time: Math.round((Date.now() - (room.startAt || Date.now())) / 1000) });
         break;
@@ -473,6 +508,7 @@ function handleMessage(conn, m) {
           broadcast(room, { t: "newGhost", ghostId: room.ghostId, name: room.players.get(room.ghostId).name });
         }
       }
+      updateReveal(room); // v7.6: surrender / replacement ghost changes the count
       break;
     }
     case "emote":
@@ -577,6 +613,7 @@ function handleMessage(conn, m) {
       // infection: ghost mode + infectMode + >2 players -> escapee becomes a ghost; otherwise done (not a hunter)
       if (m.done) me.done = true; else me.escaped = true;
       broadcast(room, { t: "escaped", id: conn.id, name: me.name, time: m.time, done: me.done ? 1 : 0 }, conn.id);
+      updateReveal(room); // v7.6: escapee may become the sole ghost (or a second one)
       if ([...room.players.values()].every(p => p.escaped || p.done))
         broadcast(room, { t: "allwin", time: Math.round((Date.now() - (room.startAt || Date.now())) / 1000) });
       break;
@@ -588,6 +625,7 @@ function handleMessage(conn, m) {
     case "win": // legacy client: treat as escaped, does not end the game alone
       me.escaped = true;
       broadcast(room, { t: "escaped", id: conn.id, name: me.name, time: m.time }, conn.id);
+      updateReveal(room); // v7.6
       break;
     default: break; // roster 等舊訊息忽略，名單由伺服器維護
   }
