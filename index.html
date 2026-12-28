@@ -972,7 +972,7 @@ body.poolTheme #menuShade{background:linear-gradient(90deg,rgba(3,18,24,.88) 0%,
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const WEB_VERSION="v7.22"; // single source: menu tag is set from here, never hard-code elsewhere
+const WEB_VERSION="v7.23"; // single source: menu tag is set from here, never hard-code elsewhere
 // ---------- i18n: 繁體中文 / English / 日本語 (saved locally) ----------
 let LANG="zh";try{const _l=localStorage.getItem("backrooms-lang");if(_l==="en"||_l==="ja"||_l==="zh")LANG=_l;}catch(e){}
 const I18N={
@@ -990,7 +990,7 @@ publicMatchedHost:"配對成功！目前 {n}／8 人，按開始遊戲，或等�
 ghostHintHost:"鬼抓人模式：點下面名字選誰當鬼，鬼跑得比較快。",ghostHintWait:"鬼抓人模式：房主選一個人當鬼，鬼跑得比較快。",infectOn:"感染模式開：人逃脫後也會變成鬼。",infectOnNeed:"感染模式開，但人數大於 2 人時逃脫才會變成鬼。",infectOff:"感染模式關：人逃脫後不會變成鬼。",
 hostTag:"[主機] ",youTag:"（你）",ghostTag:"（鬼）",pickMeGhost:"（點我當鬼）",escapedTag:"（已逃出）",
 matchSearching:"公開配對中，正在找陌生人…",creatingRoom:"開房間中…",enterCodeFirst:"先輸入房間代碼",joiningRoom:"加入房間中…",publicNeed2:"公開配對滿 2 人後才能開始。",ghostNeed2:"鬼抓人模式至少要 2 個人，一個當鬼、其他人逃。",
-youAreGhost:"你是鬼！去抓還在迷宮的人，別讓他們逃出去。",ghostIs:"{name} 是鬼！逃到出口，小地圖看得到鬼。關手電筒鬼就看不到你，但你看不到路。",controlsHint:"左手搖桿移動，右手拖曳轉視角。手電筒開看得遠、鬼小地圖看得到你；關燈躲鬼但看不到路。",
+youAreGhost:"你是鬼！去抓還在迷宮的人，別讓他們逃出去。",ghostIs:"{name} 是鬼！逃到出口，小地圖看得到鬼。關手電筒鬼就看不到你，但你看不到路。",controlsHint:"左手搖桿移動，右手上下左右拖曳自由轉視角（可抬頭低頭）。手電筒開看得遠、鬼小地圖看得到你；關燈躲鬼但看不到路。",
 escapedNoInfect:"你逃出去了！感染模式未生效，你不會變成鬼，等其他人逃出來。",escapedHunterSelf:"你逃出去了！你變成{hunter}，回去抓還在迷宮的人。",
 endTextAll:"全員逃出！總共用了 {time} 秒。",endYouGhost:"你是鬼，抓到人 {n} 次。",endYouEscaped:"你 {time} 秒逃出",endThenHunter:"，之後變成{hunter}抓人。",period:"。",
 caughtBy:"{name} 抓到你了！回出生點，理智補滿，繼續逃",sanityCollapse:"理智崩潰…你在入口醒來，理智補滿",
@@ -1007,7 +1007,7 @@ modeDuel:"1v1",modeHide:"躲貓貓模式",hideNeed2:"躲貓貓要至少 2 個人
 surrender:"投降",surrenderTitle:"確定要投降嗎？",surrenderDescDuel:"投降就直接輸掉整場 1v1。",surrenderDesc:"投降會離開本局，其他人繼續玩。",cancel:"取消",surrenderedOther:"{name} 投降了",newGhost:"{name} 被抽中接替當鬼！",youNewGhost:"你被抽中接替當鬼！去抓還在迷宮的人。",fsUnsupported:"這個瀏覽器不支援網頁全螢幕（iPhone 請橫著玩）。",
 duelPickTitle:"選你要變的實體",duelPickWait:"對方正在選實體…",duelPickDesc:"10 秒內選一隻，沒選就隨機。",duelRoundTxt:"第 {n} 輪",duelYouGhost:"你是鬼！抓到人就贏這一輪。",duelYouHuman:"你是人，開局有一把槍！逃到出口就贏這一輪。",duelWinRound:"你贏了這一輪！",duelLoseRound:"你輸了這一輪。",duelReasonCatch:"鬼抓到人了。",duelReasonEscape:"人逃到出口了。",duelReasonTime:"時間到，鬼贏這一輪。",duelMatchWin:"你贏了整場 1v1！",duelMatchLose:"你輸了整場 1v1。",duelSurrenderWin:"對方投降，你贏了整場 1v1！",rematch:"再來一場",rematchWait:"等對方…",duelObjGhost:"你是鬼：抓到人贏這一輪",duelObjHuman:"逃到出口贏這一輪，躲開鬼",
 howTitle:"How to play",howBack:"回首頁",train:"訓練場",trainSub:"單人練習打六隻鬼 · 無限子彈",trainDesc:"單人練習：射中鬼會把牠傳送到最遠處，被抓回出生點繼續練，不會結束。",trainGhostLabel:"要打的鬼（數量）",trainSpeedLabel:"鬼的速度",trainSlow:"慢",trainNorm:"正常",trainFast:"快",trainStart:"開始訓練",trainNeedGhost:"至少選一隻鬼",trainObj:"訓練場：射中鬼傳送牠，被抓繼續練",trainHud:"時間 {time} · 命中 {hits} · 被抓 {caught}",trainHit:"命中 {name}！傳送到最遠處（命中 {n}）",trainMiss:"沒打中（無限子彈）",exitTraining:"退出訓練",exitTrainingTitle:"退出訓練場？",exitTrainingDesc:"回到首頁，本次訓練結束。",weaponSwitch:"換槍",pistolName:"手槍",ammoInf:"無限",voice:"語音",voiceOn:"語音開",voiceMuted:"已靜音",voiceLobbyOff:"語音通話：關（點我開麥）",voiceLobbyOn:"語音通話：開（點我靜音）",voiceLobbyMuted:"語音通話：已靜音（點我取消）",voiceDenied:"麥克風被拒絕：請在瀏覽器允許麥克風權限後再試",voiceUnsupported:"這個瀏覽器不支援語音通話",voiceConnected:"語音已連上，近的人聽得清楚、遠的人變小聲",speaking:"說話中",
-howBody:"<p class=\"howLandscape\">可以橫著玩</p><h3>目標</h3><p>在黃色迷宮裡找到綠色出口逃出去。所有人都逃出去才算結束；逃出的人會變成實體（鬼）回去抓還在迷宮的人。</p><h3>操作</h3><p>左手搖桿移動，右手拖曳轉視角，按住「衝刺」跑快一點。右上圓形小地圖只顯示附近路線，點一下打開完整地圖。</p><h3>手電筒</h3><p>開燈看得遠，但鬼在小地圖看得到你；關燈幾乎看不到路，平常鬼在小地圖看不到你，但每 15 秒你的位置會在鬼的小地圖上暴露一次（閃現約 2 秒），不能一直關燈躲著；而且人關燈時，自己的小地圖也看不到鬼的位置，只能聽鬼的聲音判斷方向和距離；人開燈時，雙方在小地圖上互相看得到。靠近時畫面還是看得到，碰到一樣被抓。</p><h3>道具</h3><p>杏仁水恢復理智；理智歸零或被抓到會回出生點、理智補滿。鬼沒有理智，只有體力。槍有 5 發子彈，對準實體射擊，牠會被傳送到離你最遠的地方。地板黑色液體會黏住腳步，繞開走。</p><h3>出口提示</h3><p>小地圖只顯示附近；打開地圖才顯示完整路線。出口提示時間到時，完整地圖上的出口紅點每 15 秒亮一次。</p><h3>模式</h3><p>公開配對自動配陌生人（最多 8 人，滿 2 人房主按開始）；開房間取得代碼邀朋友加入。鬼抓人模式由房主選一人開局當鬼（也可以選隨機當鬼），鬼跑得比較快；感染模式開且人數大於 2 人時，逃出的人也會變成鬼。不是房主的人可以點模式推薦想玩的模式（一人一票，亮點代表有人想玩）。1v1 模式兩個人輪流當鬼、三戰兩勝，每輪當鬼有 10 秒選實體、人開局有一把槍，地圖縮小、每輪 3 分鐘，時間到鬼贏該輪。遊玩畫面左上角可以投降，旁邊的圖示鍵可以切換全螢幕。</p><h3>鬼技能</h3><p>每隻鬼有自己的技能和冷卻時間：Smily 加速衝刺（15 秒）、Slug 變成地板黏稠物（恢復後 5 秒）、Screamer 怒吼讓附近的人昏倒 3 秒不能動（25 秒）、Wanderer 穿牆（20 秒）、Crawler 瞬移到人附近（30 秒）。在服裝頁選人的皮膚和鬼的皮膚。</p><h3>跳躍與重生槍</h3><p>人與鬼都可以按「跳躍」鍵跳起來（不能二段跳，也不能跳上牆）。一般模式與鬼抓人模式看人鬼比例：鬼的人數是人的 2 倍以上（例如 2 人對 4 鬼）時，人被抓重生會拿到 AK-47（15 發，可按住連發）；鬼是人的 3 倍以上（例如 1 人對 3 鬼、2 人對 6 鬼）時，重生改拿加特林（50 發，連發更快）。比例不到 2 倍就沒有重生槍。兩把槍都有準心，射中鬼一樣把鬼傳送到最遠處。</p><h3>動作</h3><p>只有人可以做動作：點「動作」鍵選招手、挑釁或跳舞，其他玩家看得到；移動就會停下，鬼不能做動作。</p><h3>蹲下躲藏</h3><p>只有人可以按「蹲下」（鍵盤 C）：移動變慢、不能衝刺跳躍做動作，但名字要靠很近才看得到；蹲下又關手電筒時，鬼的小地圖永遠看不到你（連每 15 秒暴露也沒有）。開著手電筒蹲下，小地圖照樣看得到。</p><h3>停電與幻覺</h3><p>每局會隨機停電一次：燈先閃爍警告，然後全場變暗幾秒，只剩手電筒，鬼的聲音更大聲。理智太低時會出現幻覺：假實體、假聲音、壁畫眼睛脈動；喝杏仁水恢復理智就會消失。</p><h3>單鬼感應</h3><p>一般模式與鬼抓人模式中，如果場上只有一隻鬼，每 10 秒鬼的小地圖會顯示所有人的位置 1.5 秒（關手電筒、蹲下躲藏也躲不過這一瞬間，遠處的人會以邊緣方向點顯示）。鬼變成兩隻以上就停止感應。1v1 沒有這個感應。</p><h3>地圖主題</h3><p>房主可以在房間選地圖主題：後室（黃色壁紙）或泳池層（乾淨白藍磁磚、清澈淺水、天窗採光、霧氣，沒有壁畫也沒有黑液體）。泳池層一樣是迷宮（一般／鬼抓人 65×65、1v1 35×35，複雜度照選），只有外觀不同，停電一樣會發生。單人玩在首頁選主題。</p><h3>聊天</h3><p>左邊「聊天」鍵可以快速發「這邊、鬼來了、救我、出口在這」，也可以打字送出（鍵盤 Enter）。</p>"},
+howBody:"<p class=\"howLandscape\">可以橫著玩</p><h3>目標</h3><p>在黃色迷宮裡找到綠色出口逃出去。所有人都逃出去才算結束；逃出的人會變成實體（鬼）回去抓還在迷宮的人。</p><h3>操作</h3><p>左手搖桿移動，右手上下左右拖曳自由轉視角（可抬頭低頭），按住「衝刺」跑快一點。右上圓形小地圖只顯示附近路線，點一下打開完整地圖。</p><h3>手電筒</h3><p>開燈看得遠，但鬼在小地圖看得到你；關燈幾乎看不到路，平常鬼在小地圖看不到你，但每 15 秒你的位置會在鬼的小地圖上暴露一次（閃現約 2 秒），不能一直關燈躲著；而且人關燈時，自己的小地圖也看不到鬼的位置，只能聽鬼的聲音判斷方向和距離；人開燈時，雙方在小地圖上互相看得到。靠近時畫面還是看得到，碰到一樣被抓。</p><h3>道具</h3><p>杏仁水恢復理智；理智歸零或被抓到會回出生點、理智補滿。鬼沒有理智，只有體力。槍有 5 發子彈，對準實體射擊，牠會被傳送到離你最遠的地方。地板黑色液體會黏住腳步，繞開走。</p><h3>出口提示</h3><p>小地圖只顯示附近；打開地圖才顯示完整路線。出口提示時間到時，完整地圖上的出口紅點每 15 秒亮一次。</p><h3>模式</h3><p>公開配對自動配陌生人（最多 8 人，滿 2 人房主按開始）；開房間取得代碼邀朋友加入。鬼抓人模式由房主選一人開局當鬼（也可以選隨機當鬼），鬼跑得比較快；感染模式開且人數大於 2 人時，逃出的人也會變成鬼。不是房主的人可以點模式推薦想玩的模式（一人一票，亮點代表有人想玩）。1v1 模式兩個人輪流當鬼、三戰兩勝，每輪當鬼有 10 秒選實體、人開局有一把槍，地圖縮小、每輪 3 分鐘，時間到鬼贏該輪。遊玩畫面左上角可以投降，旁邊的圖示鍵可以切換全螢幕。</p><h3>鬼技能</h3><p>每隻鬼有自己的技能和冷卻時間：Smily 加速衝刺（15 秒）、Slug 變成地板黏稠物（恢復後 5 秒）、Screamer 怒吼讓附近的人昏倒 3 秒不能動（25 秒）、Wanderer 穿牆（20 秒）、Crawler 瞬移到人附近（30 秒）。在服裝頁選人的皮膚和鬼的皮膚。</p><h3>跳躍與重生槍</h3><p>人與鬼都可以按「跳躍」鍵跳起來（不能二段跳，也不能跳上牆）。一般模式與鬼抓人模式看人鬼比例：鬼的人數是人的 2 倍以上（例如 2 人對 4 鬼）時，人被抓重生會拿到 AK-47（15 發，可按住連發）；鬼是人的 3 倍以上（例如 1 人對 3 鬼、2 人對 6 鬼）時，重生改拿加特林（50 發，連發更快）。比例不到 2 倍就沒有重生槍。兩把槍都有準心，射中鬼一樣把鬼傳送到最遠處。</p><h3>動作</h3><p>只有人可以做動作：點「動作」鍵選招手、挑釁或跳舞，其他玩家看得到；移動就會停下，鬼不能做動作。</p><h3>蹲下躲藏</h3><p>只有人可以按「蹲下」（鍵盤 C）：移動變慢、不能衝刺跳躍做動作，但名字要靠很近才看得到；蹲下又關手電筒時，鬼的小地圖永遠看不到你（連每 15 秒暴露也沒有）。開著手電筒蹲下，小地圖照樣看得到。</p><h3>停電與幻覺</h3><p>每局會隨機停電一次：燈先閃爍警告，然後全場變暗幾秒，只剩手電筒，鬼的聲音更大聲。理智太低時會出現幻覺：假實體、假聲音、壁畫眼睛脈動；喝杏仁水恢復理智就會消失。</p><h3>單鬼感應</h3><p>一般模式與鬼抓人模式中，如果場上只有一隻鬼，每 10 秒鬼的小地圖會顯示所有人的位置 1.5 秒（關手電筒、蹲下躲藏也躲不過這一瞬間，遠處的人會以邊緣方向點顯示）。鬼變成兩隻以上就停止感應。1v1 沒有這個感應。</p><h3>地圖主題</h3><p>房主可以在房間選地圖主題：後室（黃色壁紙）或泳池層（乾淨白藍磁磚、清澈淺水、天窗採光、霧氣，沒有壁畫也沒有黑液體）。泳池層一樣是迷宮（一般／鬼抓人 65×65、1v1 35×35，複雜度照選），只有外觀不同，停電一樣會發生。單人玩在首頁選主題。</p><h3>聊天</h3><p>左邊「聊天」鍵可以快速發「這邊、鬼來了、救我、出口在這」，也可以打字送出（鍵盤 Enter）。</p>"},
 en:{title:"Backrooms: Wild Chase",alone:"You are not alone.",namePh:"Your name",matchBtn:"Public match",hostBtn:"Create room",codePh:"Enter room code, e.g. K7P3Q",joinBtn:"Join room",outfit:"Outfit/Entity",solo:"Solo",rank:"Leaderboard",scrollHint:"Scroll to choose ↓",langLabel:"Language",webVersion:"Web",matchSub:"Find strangers · up to 8",hostSub:"Get a code for friends",joinSub:"Enter the code above",outfitSub2:"Human skin · Ghost skin",soloSub:"Play alone, no connection",rankSub:"Entity Hunter · Outstanding Entity Top 5",howSub:"Controls & survival guide",landscapeHint:"You can play in landscape mode",
 objFindExit:"Find the exit",sanity:"Sanity",stamina:"Stamina",sprint:"Sprint",shoot:"Shoot",jump:"Jump",emote:"Emotes",emoteWave:"Wave",emoteTaunt:"Taunt",emoteDance:"Dance",crouch:"Crouch",chat:"Chat",chatPh:"Type…",chatSend:"Send",phrase0:"Over here",phrase1:"Ghost coming!",phrase2:"Help me",phrase3:"Exit here",blackoutWarn:"The lights are failing…",blackout:"Blackout! Flashlights only",blackoutEnd:"Lights back on",senseReveal:"You sense everyone's position!",akName:"AK-47",gatlingName:"Gatling",respawnAk:"Ghosts outnumber humans 2 to 1! Respawned with an AK-47, 15 shots",respawnGatling:"Ghosts outnumber humans 3 to 1! Respawned with a Gatling gun, 50 shots",ammo:"{n} shots",flashlight:"Flashlight",on:"On",off:"Off",skill:"Skill",ready:"Ready",minimapTitle:"Tap to enlarge the map",
 outfitSub:"LEVEL 0 // Gear up before entering · Friends see your outfit",humanSkin:"Human skin",ghostSkin:"Ghost skin",outfitColor:"Suit color",decorations:"Decorations",ghostSkinInfoTitle:"Ghost skin info",outfitBack:"Done, back to home",equipped:"Equipped",notEquipped:"Not equipped",
@@ -1022,7 +1022,7 @@ publicMatchedHost:"Matched! {n}/8 players. Start now, or wait for more strangers
 ghostHintHost:"Ghost mode: tap a name below to pick the ghost. The ghost runs faster.",ghostHintWait:"Ghost mode: the host picks one ghost. The ghost runs faster.",infectOn:"Infection on: escapees also become ghosts.",infectOnNeed:"Infection on, but escapees become ghosts only with more than 2 players.",infectOff:"Infection off: escapees do not become ghosts.",
 hostTag:"[Host] ",youTag:" (You)",ghostTag:" (Ghost)",pickMeGhost:" (tap: be ghost)",escapedTag:" (Escaped)",
 matchSearching:"Matching, finding strangers…",creatingRoom:"Creating room…",enterCodeFirst:"Enter a room code first",joiningRoom:"Joining room…",publicNeed2:"Public match needs at least 2 players to start.",ghostNeed2:"Ghost mode needs at least 2 players: one ghost, the rest escape.",
-youAreGhost:"You are the ghost! Catch everyone still in the maze.",ghostIs:"{name} is the ghost! Reach the exit; the ghost shows on the minimap. Flashlight off hides you from the ghost's minimap, but you cannot see the road.",controlsHint:"Left joystick to move, drag right side to look. Flashlight on: see far, ghost sees you on minimap. Off: hide, but you cannot see the road.",
+youAreGhost:"You are the ghost! Catch everyone still in the maze.",ghostIs:"{name} is the ghost! Reach the exit; the ghost shows on the minimap. Flashlight off hides you from the ghost's minimap, but you cannot see the road.",controlsHint:"Left joystick to move, drag right side to look around freely (up/down too). Flashlight on: see far, ghost sees you on minimap. Off: hide, but you cannot see the road.",
 escapedNoInfect:"You escaped! Infection did not apply, so you will not become a ghost. Wait for the others.",escapedHunterSelf:"You escaped! You became a {hunter}; go catch those still in the maze.",
 endTextAll:"Everyone escaped in {time} seconds. ",endYouGhost:"You were the ghost and caught people {n} times.",endYouEscaped:"You escaped in {time} seconds",endThenHunter:", then became a {hunter} and hunted.",period:".",
 caughtBy:"{name} caught you! Back to spawn, sanity refilled",sanityCollapse:"Sanity collapsed… you wake at the entrance, sanity refilled",
@@ -1054,7 +1054,7 @@ publicMatchedHost:"マッチ成功！現在 {n}／8人。開始するか、他�
 ghostHintHost:"鬼ごっこモード：下の名前をタップして鬼を選ぶ。鬼は速く走ります。",ghostHintWait:"鬼ごっこモード：ホストが鬼を1人選びます。鬼は速く走ります。",infectOn:"感染モード オン：脱出した人も鬼になります。",infectOnNeed:"感染モード オン。ただし3人以上のときだけ脱出者が鬼になります。",infectOff:"感染モード オフ：脱出者は鬼になりません。",
 hostTag:"[ホスト] ",youTag:"（あなた）",ghostTag:"（鬼）",pickMeGhost:"（タップで鬼）",escapedTag:"（脱出済み）",
 matchSearching:"マッチング中、相手を探しています…",creatingRoom:"部屋を作成中…",enterCodeFirst:"先に部屋コードを入力してください",joiningRoom:"部屋に入っています…",publicNeed2:"公開マッチは2人以上で開始できます。",ghostNeed2:"鬼ごっこモードは最低2人必要です。1人が鬼、他が脱出します。",
-youAreGhost:"あなたが鬼です！迷路にいる人を捕まえてください。",ghostIs:"{name} が鬼です！出口へ逃げてください。鬼はミニマップに見えます。懐中電灯を消すと鬼のミニマップに映りませんが、道が見えません。",controlsHint:"左スティックで移動、右側ドラッグで視点。懐中電灯オン：遠くが見え、鬼のミニマップに映る。オフ：隠れられるが道が見えない。",
+youAreGhost:"あなたが鬼です！迷路にいる人を捕まえてください。",ghostIs:"{name} が鬼です！出口へ逃げてください。鬼はミニマップに見えます。懐中電灯を消すと鬼のミニマップに映りませんが、道が見えません。",controlsHint:"左スティックで移動、右側を上下左右にドラッグして自由に視点移動（見上げ・見下ろし可）。懐中電灯オン：遠くが見え、鬼のミニマップに映る。オフ：隠れられるが道が見えない。",
 escapedNoInfect:"脱出しました！感染は適用されず鬼にはなりません。他の人を待ってください。",escapedHunterSelf:"脱出しました！{hunter}になりました。迷路の人を捕まえてください。",
 endTextAll:"全員脱出！合計 {time} 秒。",endYouGhost:"あなたは鬼で、{n} 回捕まえました。",endYouEscaped:"あなたは {time} 秒で脱出",endThenHunter:"し、その後{hunter}になって追いました。",period:"。",
 caughtBy:"{name} に捕まった！スタート地点へ、正気度全回復",sanityCollapse:"正気度が崩壊…入口で目覚め、正気度全回復",
@@ -2759,7 +2759,11 @@ function joyStart(id,x,y){joyId=id;joyCenter={x:x,y:y};
 function joyEnd(){joyId=null;joyCenter=null;joyVec={x:0,y:0};
   knob.style.transform="translate(-50%,-50%)";
   joy.style.left="";joy.style.top="";joy.style.bottom="";joy.style.transform="";}
-function lookMove(x,y){if(!lookLast)return;if(performance.now()<freezeUntilMs&&!getUpAnim)return;me.a+=(x-lookLast.x)*(getUpAnim?0.0018:0.0052);lookLast={x:x,y:y};} // get-up: look around, heavily damped
+let lookPitch=0,lookPitchTarget=0;const PITCH_MAX=0.62; // v7.23 free look: pitch + = look up, - = look down (~±35°)
+function lookMove(x,y){if(!lookLast)return;const dx=x-lookLast.x,dy=y-lookLast.y;lookLast={x:x,y:y};
+  if(performance.now()<freezeUntilMs&&!getUpAnim)return;
+  me.a+=dx*(getUpAnim?0.0018:0.0052); // yaw, unchanged sensitivity
+  lookPitchTarget=Math.max(-PITCH_MAX,Math.min(PITCH_MAX,lookPitchTarget-dy*(getUpAnim?0.0012:0.0034)));} // drag up = look up, drag down = look down; get-up heavily damped
 // Pointer Events: one path for touch + mouse, capture so drags are never stolen/cancelled
 // Touch is the primary path on phones: some Samsung WebViews expose PointerEvent
 // but never deliver usable pointermove for drags, so touch pointers are handled
@@ -3554,7 +3558,9 @@ function render(){
   const VD=viewDist(),VB=((mode==="playing"&&!myEscaped)?(myLight?1.12:0.62):1)*(boNow?(myEscaped?0.72:(myLight?0.80:0.40)):1)*(boWarn?(Math.random()<0.4?0.25:1.05):1); // blackout ambient / warning flicker
   if(!img||img.width!==W||img.height!==H){img=ctx.createImageData(W,H);buf=new Uint32Array(img.data.buffer);zbuf=new Float32Array(W);}
   const dirX=Math.cos(me.a),dirY=Math.sin(me.a);
-  const plane=0.72,plX=-dirY*plane,plY=dirX*plane,eyeH=eyeHeight(),horizon=((H*0.52)+horizonShift())|0; // eyeH 0.5 standing, near 0.08 lying on the floor (get-up / faint)
+  if(mode!=="playing"){lookPitch=0;lookPitchTarget=0;} // menu scene stays level
+  lookPitch+=(lookPitchTarget-lookPitch)*0.38;if(Math.abs(lookPitchTarget-lookPitch)<0.0005)lookPitch=lookPitchTarget; // smooth pitch, no jitter
+  const plane=0.72,plX=-dirY*plane,plY=dirX*plane,eyeH=eyeHeight(),horizon=Math.max(-H*0.25,Math.min(H*1.25,(H*0.52)+horizonShift()+Math.tan(lookPitch)*H))|0; // v7.23 pitch shifts horizon: floor/ceiling/walls/sprites/labels all follow; eyeH 0.5 standing, near 0.08 lying
   for(let y=0;y<H;y++){
     const isFloor=y>horizon,p=Math.abs(y-horizon)||1;
     const rowDist=((isFloor?eyeH:2.7-eyeH)*H)/p; // very high ceiling plane (eye 0.5 standing, ceiling 2.2 above eye; eye drops when lying)
@@ -3746,7 +3752,7 @@ function render(){
     ctx.fillStyle="#000";ctx.fillText(l.name,l.x+1,l.y+1);
     ctx.fillStyle=l.exit?"#7dff9a":l.hunter?"#ff6a6a":"#fff2b0";ctx.fillText(l.name,l.x,l.y);}
   ctx.globalAlpha=1;
-  drawFirstPersonHands();
+  ctx.save();ctx.translate(0,lookPitch*H*0.09);drawFirstPersonHands();ctx.restore(); // viewmodel lags pitch slightly (look up: hands sink a little)
   if(!myEscaped&&sanity<35&&mode==="playing"){const sev=(35-sanity)/35,pulse=0.75+0.25*Math.sin(elapsed*(sanity<15?5.2:3.1));
     ctx.fillStyle="rgba(20,0,0,"+((35-sanity)/110)+")";ctx.fillRect(0,0,W,H);
     const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.32,W/2,H/2,Math.max(W,H)*0.72);
