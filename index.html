@@ -837,6 +837,13 @@ body.poolTheme #menuShade{background:linear-gradient(90deg,rgba(3,18,24,.88) 0%,
  .trainGhostRow b{font-size:14px}
  .trainGhostRow small{font-size:11px;margin-left:5px}
 }
+/* v7.27 fix: floating joystick only from empty left-lower area; buttons/modal/top taps never spawn it */
+#topLeft{z-index:45;pointer-events:auto}
+#surrenderBtn,#fsBtn{pointer-events:auto;touch-action:manipulation}
+.modalWrap{z-index:70;pointer-events:auto}
+.modalWrap button{pointer-events:auto;touch-action:manipulation}
+#toast,#trainHud,#obj{pointer-events:none}
+#hud button{pointer-events:auto}
 </style></head><body>
 <canvas id="game" width="480" height="270"></canvas>
 <video id="caughtVideo" playsinline webkit-playsinline preload="auto"></video>
@@ -968,7 +975,7 @@ body.poolTheme #menuShade{background:linear-gradient(90deg,rgba(3,18,24,.88) 0%,
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const WEB_VERSION="v7.25"; // single source: menu tag is set from here, never hard-code elsewhere
+const WEB_VERSION="v7.27"; // single source: menu tag is set from here, never hard-code elsewhere
 // ---------- i18n: 繁體中文 / English / 日本語 (saved locally) ----------
 let LANG="zh";try{const _l=localStorage.getItem("backrooms-lang");if(_l==="en"||_l==="ja"||_l==="zh")LANG=_l;}catch(e){}
 const I18N={
@@ -2783,9 +2790,17 @@ function joySet(dx,dy){const m=Math.hypot(dx,dy);
   knob.style.transform="translate(calc(-50% + "+(dx*34)+"px),calc(-50% + "+(dy*34)+"px))";}
 function joyFromPoint(x,y){if(!joyCenter)return;const r=joy.getBoundingClientRect();
   joySet((x-joyCenter.x)/(r.width/2),(y-joyCenter.y)/(r.height/2));}
-function joyStart(id,x,y){joyId=id;joyCenter={x:x,y:y};
-  // floating joystick: base moves to wherever the left thumb lands
-  joy.style.left=x+"px";joy.style.top=y+"px";joy.style.bottom="auto";
+function inMoveZone(x,y){ // empty left-lower movement area only
+  return x<innerWidth*0.45&&y>innerHeight*0.45;}
+function joyStart(id,x,y){joyId=id;
+  // v7.27 floating joystick (user wants floating, not fixed), but it may ONLY
+  // spawn from the empty left-lower movement area: button/modal/top taps are
+  // filtered out by the handlers before this is ever called.
+  const r=joy.getBoundingClientRect(),half=r.width/2;
+  const cx=Math.max(half,Math.min(innerWidth*0.45,x));
+  const cy=Math.max(innerHeight*0.45,Math.min(innerHeight-half,y));
+  joyCenter={x:cx,y:cy};
+  joy.style.left=cx+"px";joy.style.top=cy+"px";joy.style.bottom="auto";
   joy.style.transform="translate(-50%,-50%)";joySet(0,0);}
 function joyEnd(){joyId=null;joyCenter=null;joyVec={x:0,y:0};
   knob.style.transform="translate(-50%,-50%)";
@@ -2799,11 +2814,14 @@ function lookMove(x,y){if(!lookLast)return;const dx=x-lookLast.x,dy=y-lookLast.y
 // Touch is the primary path on phones: some Samsung WebViews expose PointerEvent
 // but never deliver usable pointermove for drags, so touch pointers are handled
 // by the touch handlers below instead of being disabled. Mouse/pen use pointer.
+function isInteractiveTarget(el){return !!(el&&el.closest&&el.closest("button,input,textarea,select,a,.modalWrap,#topLeft,#minimap,#chatPanel,#emoteMenu"));}
+function modalOpen(){return !!document.querySelector(".modalWrap:not(.hidden)");} // surrender / pick-monster open: no joy/look at all
 document.addEventListener("pointerdown",e=>{
   if(mode!=="playing"||e.pointerType==="touch")return;
-  e.preventDefault();
-  if(e.clientX<innerWidth*0.45&&joyId===null)joyStart("p"+e.pointerId,e.clientX,e.clientY);
-  else if(lookId===null){lookId="p"+e.pointerId;lookLast={x:e.clientX,y:e.clientY};}
+  if(modalOpen()||isInteractiveTarget(e.target))return; // buttons/modal get their click, no look/joy steal
+  if(joyId===null&&inMoveZone(e.clientX,e.clientY)){e.preventDefault();joyStart("p"+e.pointerId,e.clientX,e.clientY);}
+  else if(lookId===null&&e.clientX>=innerWidth*0.45){e.preventDefault();lookId="p"+e.pointerId;lookLast={x:e.clientX,y:e.clientY};}
+  // top/upper-left empty area: do nothing, no joystick spawn
 },{passive:false});
 document.addEventListener("pointermove",e=>{
   if(mode!=="playing"||e.pointerType==="touch")return;
@@ -2817,14 +2835,19 @@ document.addEventListener("pointerup",pointerEnd);
 document.addEventListener("pointercancel",pointerEnd);
 // Touch fallback (older WebViews without Pointer Events) + block scroll/zoom stealing drags
 document.addEventListener("touchstart",e=>{
-  if(mode!=="playing")return;
-  e.preventDefault();
+  if(mode!=="playing"||modalOpen())return;
   for(const t of e.changedTouches){
-    if(t.clientX<innerWidth*0.45&&joyId===null)joyStart("t"+t.identifier,t.clientX,t.clientY);
-    else if(lookId===null){lookId="t"+t.identifier;lookLast={x:t.clientX,y:t.clientY};}}
+    if(isInteractiveTarget(t.target))continue; // do NOT preventDefault button taps (that kills click on touch)
+    if(joyId===null&&inMoveZone(t.clientX,t.clientY)){e.preventDefault();joyStart("t"+t.identifier,t.clientX,t.clientY);}
+    else if(lookId===null&&t.clientX>=innerWidth*0.45){e.preventDefault();lookId="t"+t.identifier;lookLast={x:t.clientX,y:t.clientY};}
+    // top/upper-left (surrender/fullscreen area): nothing starts, no joystick spawn
+  }
 },{passive:false});
 document.addEventListener("touchmove",e=>{
   if(mode!=="playing")return;
+  let ours=false;
+  for(const t of e.changedTouches)if("t"+t.identifier===joyId||"t"+t.identifier===lookId)ours=true;
+  if(!ours)return; // modal/button/other touches pass through untouched
   e.preventDefault(); // critical: stop the WebView treating the drag as scroll and cancelling it
   for(const t of e.changedTouches){
     if("t"+t.identifier===joyId)joyFromPoint(t.clientX,t.clientY);
